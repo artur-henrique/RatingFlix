@@ -14,13 +14,15 @@ const API_URL =
 
 export class ApiError extends Error {
   status: number;
+  code?: string;
   issues?: unknown;
 
-  constructor(status: number, message: string, issues?: unknown) {
+  constructor(status: number, message: string, details: { code?: string; issues?: unknown } = {}) {
     super(message);
     this.name = "ApiError";
     this.status = status;
-    this.issues = issues;
+    this.code = details.code;
+    this.issues = details.issues;
   }
 }
 
@@ -57,7 +59,10 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new ApiError(response.status, data?.message ?? "Erro inesperado.", data?.issues);
+    throw new ApiError(response.status, data?.message ?? "Erro inesperado.", {
+      code: data?.code,
+      issues: data?.issues,
+    });
   }
 
   return data as T;
