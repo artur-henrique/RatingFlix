@@ -24,10 +24,12 @@ services:
     env_file:
       - ./backend/.env
     environment:
-      # Sobrescreve o valor de backend/.env (que aponta pra "localhost",
+      # Sobrescrevem os valores de backend/.env (que apontam pra "localhost",
       # válido fora do Docker): dentro da rede do Compose, o Postgres é
       # alcançado pelo nome do serviço, não por localhost.
       DATABASE_URL: postgresql://postgres:dockerpassword@postgres:5432/ratingflix?schema=public
+      # Usada pelo `prisma migrate deploy` (directUrl no schema.prisma).
+      DIRECT_URL: postgresql://postgres:dockerpassword@postgres:5432/ratingflix?schema=public
       FRONTEND_URL: http://localhost:3000
     depends_on:
       postgres:
@@ -37,8 +39,10 @@ services:
       - /app/node_modules
     # Aplica migrations pendentes a cada subida (idempotente) antes de
     # iniciar o servidor — evita esquecer de rodar `prisma migrate deploy`
-    # manualmente depois de puxar uma migration nova.
-    command: sh -c "npx prisma migrate deploy && npm run dev"
+    # manualmente depois de puxar uma migration nova. O seed (também
+    # idempotente) cadastra os badges, sem os quais a gamificação não premia
+    # ninguém num banco novo.
+    command: sh -c "npx prisma migrate deploy && npx prisma db seed && npm run dev"
 
   frontend:
     build: ./frontend
