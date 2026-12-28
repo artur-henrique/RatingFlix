@@ -23,7 +23,7 @@ jobs:
     services:
       postgres:
         # A mesma imagem e a mesma senha do docker-compose.yml.
-        image: postgres:15-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_PASSWORD: dockerpassword
         ports: ["5432:5432"]
