@@ -31,7 +31,6 @@ import { PrismaUserBadgesRepository } from "./infra/database/prisma/repositories
 import { PrismaUsersRepository } from "./infra/database/prisma/repositories/prisma-users-repository.js";
 import { PrismaVotesRepository } from "./infra/database/prisma/repositories/prisma-votes-repository.js";
 import { BcryptPasswordHasher } from "./infra/services/bcrypt-password-hasher.js";
-import { ConsoleLogger } from "./infra/services/console-logger.js";
 import { JwtTokenService } from "./infra/services/jwt-token-service.js";
 import { TmdbMovieService } from "./infra/services/tmdb-movie-service.js";
 
@@ -48,7 +47,7 @@ export interface Dependencies {
   logger: Logger;
 }
 
-export function makeDependencies(env: Env): Dependencies {
+export function makeDependencies(env: Env, logger: Logger): Dependencies {
   return {
     usersRepository: new PrismaUsersRepository(),
     reviewsRepository: new PrismaReviewsRepository(),
@@ -59,7 +58,7 @@ export function makeDependencies(env: Env): Dependencies {
     movieService: new TmdbMovieService(env.TMDB_API_BEARER_TOKEN),
     tokenService: new JwtTokenService(env.JWT_SECRET),
     passwordHasher: new BcryptPasswordHasher(),
-    logger: new ConsoleLogger(),
+    logger,
   };
 }
 
