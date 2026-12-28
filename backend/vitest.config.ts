@@ -1,5 +1,6 @@
-import { configDefaults, defineConfig } from "vitest/config";
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  test: { exclude: [...configDefaults.exclude, "**/*.int.spec.ts"] },
+  // Só os fontes: sem isto, o Vitest também roda as cópias compiladas em dist/.
+  test: { include: ["src/**/*.spec.ts"], exclude: ["**/*.int.spec.ts"] },
 });
