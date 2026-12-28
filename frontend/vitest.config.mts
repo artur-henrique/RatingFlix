@@ -6,7 +6,8 @@ import { defineConfig } from "vitest/config";
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
-  plugins: [react()],
+  // Os testes rodam o mesmo código compilado que vai para produção.
+  plugins: [react({ babel: { plugins: ["babel-plugin-react-compiler"] } })],
   resolve: {
     alias: {
       "@": path.resolve(dirname, "./src"),
