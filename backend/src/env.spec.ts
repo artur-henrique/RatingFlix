@@ -38,4 +38,29 @@ describe("parseEnv", () => {
     expect(message).toContain("JWT_SECRET");
     expect(message).not.toContain("hunter2");
   });
+
+  const production = {
+    ...validEnv,
+    NODE_ENV: "production",
+    FRONTEND_URL: "https://ratingflix.example",
+    TRUST_PROXY_HOPS: "1",
+  };
+
+  it("should accept a complete production configuration", () => {
+    expect(parseEnv(production)).toMatchObject({ FRONTEND_URL: "https://ratingflix.example", TRUST_PROXY_HOPS: 1 });
+  });
+
+  it.each(["FRONTEND_URL", "TRUST_PROXY_HOPS"])("should require %s in production instead of guessing", (name) => {
+    expect(() => parseEnv({ ...production, [name]: undefined })).toThrow(name);
+  });
+
+  it.each(["FRONTEND_URL", "TRUST_PROXY_HOPS"])("should treat an empty %s as missing", (name) => {
+    expect(() => parseEnv({ ...production, [name]: "" })).toThrow(`${name}: Required in production`);
+  });
+
+  it("should keep only the origin of the frontend URL, as browsers send it", () => {
+    expect(parseEnv({ ...validEnv, FRONTEND_URL: "https://ratingflix.example/" }).FRONTEND_URL).toBe(
+      "https://ratingflix.example"
+    );
+  });
 });
