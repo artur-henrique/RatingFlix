@@ -4,12 +4,15 @@ import Link from "next/link";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/auth-context";
-import { Button } from "@/components/ui/button";
+import { requireToken } from "@/features/auth/require-token";
+import { Pagination } from "@/components/shared/pagination";
 import { QueryErrorNotice } from "@/components/shared/query-error-notice";
 import type { MediaType } from "@/features/catalog/types";
-import { getMovieReviews } from "./api";
+import { getTotalPages } from "@/lib/pagination";
+import { getMovieReviews, getMyReview } from "./api";
 import { ReviewCard } from "./review-card";
 import { ReviewForm } from "./review-form";
+import { reviewKeys } from "./review-queries";
 
 interface ReviewsSectionProps {
   tmdbId: string;
@@ -17,49 +20,28 @@ interface ReviewsSectionProps {
 }
 
 export function ReviewsSection({ tmdbId, mediaType }: ReviewsSectionProps) {
-  const { user, status } = useAuth();
+  const { user, status, token } = useAuth();
   const [page, setPage] = useState(1);
-  const queryClient = useQueryClient();
-
-  const baseKey = ["movie-reviews", tmdbId, mediaType] as const;
 
   const listQuery = useQuery({
-    queryKey: [...baseKey, page],
-    queryFn: () => getMovieReviews(tmdbId, mediaType, page),
+    queryKey: reviewKeys.moviePage(tmdbId, mediaType, user?.id, page),
+    queryFn: () => getMovieReviews(tmdbId, mediaType, page, token),
+    enabled: status !== "loading",
   });
-
-  // Sempre olha a página 1 pra descobrir se o usuário já tem uma crítica
-  // neste título — mesma queryKey da listagem quando page === 1, então o
-  // TanStack Query reaproveita o cache sem duplicar a chamada.
-  const myReviewQuery = useQuery({
-    queryKey: [...baseKey, 1],
-    queryFn: () => getMovieReviews(tmdbId, mediaType, 1),
-    enabled: status === "authenticated",
-  });
-
-  function invalidate() {
-    queryClient.invalidateQueries({ queryKey: baseKey });
-  }
 
   const reviews = listQuery.data?.reviews;
-  const myReview =
-    myReviewQuery.data?.reviews.items.find((review) => review.author.id === user?.id) ?? null;
+  const totalPages = reviews ? getTotalPages(reviews) : 1;
 
-  const totalPages = reviews ? Math.max(1, Math.ceil(reviews.total / reviews.perPage)) : 1;
+  // Excluir a única crítica da última página faz essa página deixar de existir.
+  if (reviews && page > totalPages) {
+    setPage(totalPages);
+  }
 
   return (
     <section className="flex flex-col gap-6">
       <h2 className="text-xl font-semibold">Críticas</h2>
 
-      {status === "authenticated" && (
-        <ReviewForm
-          key={myReview?.id ?? "new"}
-          tmdbId={tmdbId}
-          mediaType={mediaType}
-          existingReview={myReview}
-          onSaved={invalidate}
-        />
-      )}
+      {status === "authenticated" && <MyReview tmdbId={tmdbId} mediaType={mediaType} />}
 
       {status === "unauthenticated" && (
         <p className="text-sm text-muted-foreground">
@@ -70,11 +52,15 @@ export function ReviewsSection({ tmdbId, mediaType }: ReviewsSectionProps) {
         </p>
       )}
 
-      {listQuery.isLoading && <p className="text-muted-foreground">Carregando críticas...</p>}
+      {listQuery.isPending && (
+        <p role="status" className="text-muted-foreground">
+          Carregando críticas...
+        </p>
+      )}
 
       {listQuery.isError && <QueryErrorNotice onRetry={() => listQuery.refetch()} />}
 
-      {reviews && reviews.items.length === 0 && (
+      {reviews?.total === 0 && (
         <p className="text-muted-foreground">Ainda não há críticas para este título.</p>
       )}
 
@@ -86,24 +72,49 @@ export function ReviewsSection({ tmdbId, mediaType }: ReviewsSectionProps) {
         </div>
       )}
 
-      {reviews && reviews.total > reviews.perPage && (
-        <div className="flex items-center justify-center gap-4">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-            Anterior
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            Página {reviews.page} de {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Próxima
-          </Button>
-        </div>
-      )}
+      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
     </section>
+  );
+}
+
+function MyReview({ tmdbId, mediaType }: ReviewsSectionProps) {
+  const { user, token } = useAuth();
+  const queryClient = useQueryClient();
+  const myReviewKey = reviewKeys.mine(tmdbId, mediaType, user?.id);
+
+  const query = useQuery({
+    queryKey: myReviewKey,
+    queryFn: () => getMyReview(tmdbId, mediaType, requireToken(token)),
+  });
+
+  function refreshReviews() {
+    queryClient.invalidateQueries({ queryKey: myReviewKey });
+    queryClient.invalidateQueries({ queryKey: reviewKeys.movie(tmdbId, mediaType) });
+  }
+
+  // O formulário só aparece quando já sabemos se existe uma crítica: antes
+  // disso, ele seria trocado no meio da digitação e o texto se perderia.
+  if (query.isPending) {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        Carregando sua crítica...
+      </p>
+    );
+  }
+
+  if (query.isError) {
+    return <QueryErrorNotice onRetry={() => query.refetch()} />;
+  }
+
+  const { review } = query.data;
+
+  return (
+    <ReviewForm
+      key={review?.id ?? "new"}
+      tmdbId={tmdbId}
+      mediaType={mediaType}
+      existingReview={review}
+      onSaved={refreshReviews}
+    />
   );
 }

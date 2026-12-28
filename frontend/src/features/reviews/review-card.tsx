@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { Poster } from "@/components/shared/poster";
 import { StarRating } from "@/components/shared/star-rating";
 import { useAuth } from "@/features/auth/auth-context";
 import { VoteButtons } from "./vote-buttons";
@@ -31,15 +31,7 @@ export function ReviewCard({ review, isOwner, showMovie = false }: ReviewCardPro
           href={`/movies/${review.mediaType}/${review.tmdbId}`}
           className="group flex items-center gap-3 border-b pb-3"
         >
-          <div className="relative h-16 w-11 shrink-0 overflow-hidden rounded bg-muted">
-            {review.moviePosterPath ? (
-              <Image src={review.moviePosterPath} alt={review.movieTitle} fill sizes="44px" className="object-cover" />
-            ) : (
-              <div className="flex h-full items-center justify-center p-1 text-center text-[10px] text-muted-foreground">
-                Sem imagem
-              </div>
-            )}
-          </div>
+          <Poster src={review.moviePosterPath} title={review.movieTitle} sizes="44px" className="w-11 shrink-0 text-[10px]" />
           <span className="font-medium group-hover:underline">{review.movieTitle}</span>
         </Link>
       )}

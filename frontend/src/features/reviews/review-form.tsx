@@ -1,14 +1,16 @@
 "use client";
 
-import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/auth-context";
-import { ApiError } from "@/lib/api-client";
-import { StarRating } from "@/components/shared/star-rating";
+import { requireToken } from "@/features/auth/require-token";
+import { getErrorMessage } from "@/lib/error-messages";
+import { FormError } from "@/components/shared/form-error";
+import { StarRatingInput } from "@/components/shared/star-rating";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { MediaType } from "@/features/catalog/types";
 import { createReview, deleteReview, updateReview } from "./api";
@@ -37,7 +39,6 @@ interface ReviewFormProps {
 
 export function ReviewForm({ tmdbId, mediaType, existingReview, onSaved }: ReviewFormProps) {
   const { token } = useAuth();
-  const [formError, setFormError] = useState<string | null>(null);
 
   const {
     control,
@@ -54,27 +55,18 @@ export function ReviewForm({ tmdbId, mediaType, existingReview, onSaved }: Revie
 
   const saveMutation = useMutation({
     mutationFn: async (values: ReviewFormValues) => {
-      if (!token) throw new Error("Não autenticado.");
+      const validToken = requireToken(token);
       const content = values.content?.trim() || undefined;
       if (existingReview) {
-        return updateReview(existingReview.id, { rating: values.rating, content }, token);
+        return updateReview(existingReview.id, { rating: values.rating, content }, validToken);
       }
-      return createReview({ tmdbId, mediaType, rating: values.rating, content }, token);
+      return createReview({ tmdbId, mediaType, rating: values.rating, content }, validToken);
     },
-    onSuccess: () => {
-      setFormError(null);
-      onSaved();
-    },
-    onError: (err) => {
-      setFormError(err instanceof ApiError ? err.message : "Não foi possível salvar sua crítica.");
-    },
+    onSuccess: onSaved,
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async () => {
-      if (!token || !existingReview) return;
-      await deleteReview(existingReview.id, token);
-    },
+    mutationFn: async (reviewId: string) => deleteReview(reviewId, requireToken(token)),
     onSuccess: onSaved,
   });
 
@@ -91,19 +83,35 @@ export function ReviewForm({ tmdbId, mediaType, existingReview, onSaved }: Revie
         control={control}
         name="rating"
         render={({ field }) => (
-          <StarRating value={field.value} onChange={field.onChange} size={24} />
+          <StarRatingInput
+            value={field.value}
+            onChange={field.onChange}
+            size={24}
+            errorId={errors.rating ? "review-rating-error" : undefined}
+          />
         )}
       />
-      {errors.rating && <p className="text-sm text-destructive">{errors.rating.message}</p>}
+      <FormError id="review-rating-error" message={errors.rating?.message} />
 
+      <Label htmlFor="review-content" className="sr-only">
+        Sua crítica (opcional)
+      </Label>
       <Textarea
+        id="review-content"
         placeholder="Escreva sua crítica (opcional)"
         rows={3}
+        aria-invalid={!!errors.content}
+        aria-describedby={errors.content ? "review-content-error" : undefined}
         {...register("content")}
       />
-      {errors.content && <p className="text-sm text-destructive">{errors.content.message}</p>}
+      <FormError id="review-content-error" message={errors.content?.message} />
 
-      {formError && <p className="text-sm text-destructive">{formError}</p>}
+      {saveMutation.isError && (
+        <FormError message={getErrorMessage(saveMutation.error, "Não foi possível salvar sua crítica.")} />
+      )}
+      {deleteMutation.isError && (
+        <FormError message={getErrorMessage(deleteMutation.error, "Não foi possível excluir sua crítica.")} />
+      )}
 
       <div className="flex gap-2">
         <Button type="submit" disabled={isSubmitting || saveMutation.isPending}>
@@ -114,7 +122,7 @@ export function ReviewForm({ tmdbId, mediaType, existingReview, onSaved }: Revie
             type="button"
             variant="outline"
             disabled={deleteMutation.isPending}
-            onClick={() => deleteMutation.mutate()}
+            onClick={() => deleteMutation.mutate(existingReview.id)}
           >
             Excluir
           </Button>

@@ -16,35 +16,24 @@ export interface Review {
   mediaType: MediaType;
   rating: number;
   content: string | null;
+  // Snapshot resolvido pelo backend na criação da review; null se o TMDB
+  // estava fora do ar naquele momento.
   movieTitle: string | null;
   moviePosterPath: string | null;
   createdAt: string;
   updatedAt: string;
 }
+
+export type VoteType = "upvote" | "downvote";
 
 export interface ReviewVotes {
   upvotes: number;
   downvotes: number;
-  myVote: "upvote" | "downvote" | null;
+  myVote: VoteType | null;
 }
 
-export interface ReviewWithAuthor {
-  id: string;
-  tmdbId: string;
-  mediaType: MediaType;
-  rating: number;
-  content: string | null;
-  // Snapshot do filme/série resolvido pelo backend na criação da review
-  // (Etapa 9) — sempre presente, mas só é exibido nos contextos onde o
-  // filme não é óbvio pelo resto da tela (ex.: feed), via `showMovie` no
-  // `ReviewCard`.
-  movieTitle: string | null;
-  moviePosterPath: string | null;
-  createdAt: string;
-  updatedAt: string;
+export interface ReviewWithAuthor extends Omit<Review, "userId"> {
   author: ReviewAuthor;
-  // Presente desde a preparação de backend da Etapa 6; consumido de verdade
-  // só na Etapa 7 (votos).
   votes: ReviewVotes;
 }
 

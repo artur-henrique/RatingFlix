@@ -5,7 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/auth-context";
 import { getFeed } from "@/features/social/api";
 import { ReviewCard } from "@/features/reviews/review-card";
-import { Button } from "@/components/ui/button";
+import { requireToken } from "@/features/auth/require-token";
+import { reviewKeys } from "@/features/reviews/review-queries";
+import { getTotalPages } from "@/lib/pagination";
+import { Pagination } from "@/components/shared/pagination";
 import { QueryErrorNotice } from "@/components/shared/query-error-notice";
 
 export default function FeedPage() {
@@ -13,23 +16,27 @@ export default function FeedPage() {
   const [page, setPage] = useState(1);
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["feed", page],
-    queryFn: () => getFeed(page, token as string),
-    enabled: !!token,
+    queryKey: reviewKeys.feedPage(user?.id, page),
+    queryFn: () => getFeed(page, requireToken(token)),
   });
 
   const reviews = data?.reviews;
-  const totalPages = reviews ? Math.max(1, Math.ceil(reviews.total / reviews.perPage)) : 1;
+  const totalPages = reviews ? getTotalPages(reviews) : 1;
+
+  // Críticas podem ser excluídas enquanto alguém navega pelo feed.
+  if (reviews && page > totalPages) {
+    setPage(totalPages);
+  }
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 p-8">
       <h1 className="text-2xl font-semibold">Feed</h1>
 
-      {isLoading && <p className="text-muted-foreground">Carregando...</p>}
+      {isLoading && <p role="status" className="text-muted-foreground">Carregando...</p>}
 
       {isError && <QueryErrorNotice onRetry={() => refetch()} />}
 
-      {reviews && reviews.items.length === 0 && (
+      {reviews?.total === 0 && (
         <p className="text-muted-foreground">
           Você ainda não segue ninguém, ou quem você segue ainda não avaliou nada.
         </p>
@@ -43,24 +50,7 @@ export default function FeedPage() {
         </div>
       )}
 
-      {reviews && reviews.total > reviews.perPage && (
-        <div className="flex items-center justify-center gap-4">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-            Anterior
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            Página {reviews.page} de {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Próxima
-          </Button>
-        </div>
-      )}
+      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
     </main>
   );
 }
