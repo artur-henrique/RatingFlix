@@ -12,7 +12,7 @@ import { getTotalPages } from "@/lib/pagination";
 import { getMovieReviews, getMyReview } from "./api";
 import { ReviewCard } from "./review-card";
 import { ReviewForm } from "./review-form";
-import { reviewKeys } from "./review-queries";
+import { keepPreviousPage, reviewKeys } from "./review-queries";
 
 interface ReviewsSectionProps {
   tmdbId: string;
@@ -23,8 +23,11 @@ export function ReviewsSection({ tmdbId, mediaType }: ReviewsSectionProps) {
   const { user, status, token } = useAuth();
   const [page, setPage] = useState(1);
 
+  const listKey = reviewKeys.moviePage(tmdbId, mediaType, user?.id, page);
+
   const listQuery = useQuery({
-    queryKey: reviewKeys.moviePage(tmdbId, mediaType, user?.id, page),
+    queryKey: listKey,
+    placeholderData: keepPreviousPage(listKey),
     queryFn: () => getMovieReviews(tmdbId, mediaType, page, token),
     enabled: status !== "loading",
   });
@@ -52,7 +55,7 @@ export function ReviewsSection({ tmdbId, mediaType }: ReviewsSectionProps) {
         </p>
       )}
 
-      {listQuery.isPending && (
+      {(listQuery.isPending || listQuery.isPlaceholderData) && (
         <p role="status" className="text-muted-foreground">
           Carregando críticas...
         </p>
@@ -87,9 +90,13 @@ function MyReview({ tmdbId, mediaType }: ReviewsSectionProps) {
     queryFn: () => getMyReview(tmdbId, mediaType, requireToken(token)),
   });
 
+  // O formulário espera esta promessa: até os dados novos chegarem, os botões
+  // continuam fechados e um segundo clique não repete a ação.
   function refreshReviews() {
-    queryClient.invalidateQueries({ queryKey: myReviewKey });
-    queryClient.invalidateQueries({ queryKey: reviewKeys.movie(tmdbId, mediaType) });
+    return Promise.all([
+      queryClient.invalidateQueries({ queryKey: myReviewKey }),
+      queryClient.invalidateQueries({ queryKey: reviewKeys.movie(tmdbId, mediaType) }),
+    ]);
   }
 
   // O formulário só aparece quando já sabemos se existe uma crítica: antes

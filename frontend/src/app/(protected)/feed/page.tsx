@@ -6,7 +6,7 @@ import { useAuth } from "@/features/auth/auth-context";
 import { getFeed } from "@/features/social/api";
 import { ReviewCard } from "@/features/reviews/review-card";
 import { requireToken } from "@/features/auth/require-token";
-import { reviewKeys } from "@/features/reviews/review-queries";
+import { keepPreviousPage, reviewKeys } from "@/features/reviews/review-queries";
 import { getTotalPages } from "@/lib/pagination";
 import { Pagination } from "@/components/shared/pagination";
 import { QueryErrorNotice } from "@/components/shared/query-error-notice";
@@ -15,8 +15,11 @@ export default function FeedPage() {
   const { user, token } = useAuth();
   const [page, setPage] = useState(1);
 
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: reviewKeys.feedPage(user?.id, page),
+  const feedKey = reviewKeys.feedPage(user?.id, page);
+
+  const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
+    queryKey: feedKey,
+    placeholderData: keepPreviousPage(feedKey),
     queryFn: () => getFeed(page, requireToken(token)),
   });
 
@@ -32,7 +35,7 @@ export default function FeedPage() {
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 p-8">
       <h1 className="text-2xl font-semibold">Feed</h1>
 
-      {isLoading && <p role="status" className="text-muted-foreground">Carregando...</p>}
+      {(isLoading || isPlaceholderData) && <p role="status" className="text-muted-foreground">Carregando...</p>}
 
       {isError && <QueryErrorNotice onRetry={() => refetch()} />}
 

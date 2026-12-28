@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/auth-context";
 import { requireToken } from "@/features/auth/require-token";
 import { getUserProfile } from "@/features/profile/api";
+import { ApiError } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/error-messages";
 import { toggleFollow } from "./api";
 
@@ -29,8 +30,15 @@ export function FollowButton({ profileUserId, profileUsername }: FollowButtonPro
   // próprio dono do perfil).
   const followQuery = useQuery({
     queryKey: followQueryKey,
-    queryFn: () =>
-      getUserProfile(profileUsername, 1, token).then((response) => response.profile.isFollowing),
+    queryFn: async () => {
+      const { profile } = await getUserProfile(profileUsername, 1, token);
+      // Numa rota pública, o backend trata um token recusado como visitante e
+      // responde sem dizer se ele segue: é o mesmo que um 401.
+      if (profile.isFollowing === null) {
+        throw new ApiError(401, "Sessão recusada.", { code: "UNAUTHORIZED" });
+      }
+      return profile.isFollowing;
+    },
     enabled: status === "authenticated" && !isOwnProfile,
   });
 
@@ -56,7 +64,7 @@ export function FollowButton({ profileUserId, profileUsername }: FollowButtonPro
   }
 
   const isFollowing = followQuery.data;
-  const isUnknown = isFollowing === undefined || isFollowing === null;
+  const isUnknown = isFollowing === undefined;
 
   return (
     <div className="flex flex-col items-end gap-1">

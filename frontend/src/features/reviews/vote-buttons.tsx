@@ -51,9 +51,8 @@ export function VoteButtons({ reviewId, votes, canVote }: VoteButtonsProps) {
 
   const mutation = useMutation({
     mutationFn: async (type: VoteType) => voteOnReview(reviewId, type, requireToken(token)),
-    onSuccess: ({ type }) => {
-      updateCachedVotes(queryClient, reviewId, (current) => applyVoteResult(current, type));
-    },
+    onSuccess: ({ type }) =>
+      updateCachedVotes(queryClient, reviewId, (current) => applyVoteResult(current, type)),
   });
 
   if (!canVote) {

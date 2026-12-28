@@ -34,7 +34,7 @@ interface ReviewFormProps {
   tmdbId: string;
   mediaType: MediaType;
   existingReview: ExistingReview | null;
-  onSaved: () => void;
+  onSaved: () => Promise<unknown>;
 }
 
 export function ReviewForm({ tmdbId, mediaType, existingReview, onSaved }: ReviewFormProps) {

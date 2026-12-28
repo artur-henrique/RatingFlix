@@ -1,8 +1,8 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api-client";
-import { renderApp, signIn } from "@/test/session";
+import { renderApp, signIn, TOKEN_KEY } from "@/test/session";
 import * as api from "./api";
 import { ReviewsSection } from "./reviews-section";
 import type { Review, ReviewWithAuthor } from "./types";
@@ -132,6 +132,91 @@ describe("ReviewsSection", () => {
         token
       )
     );
+  });
+
+  it("keeps the vote when an older fetch finishes after it", async () => {
+    signIn();
+    const stale = reviewBy("maria", { upvotes: 0, downvotes: 0, myVote: null });
+    mockList([stale]);
+    vi.mocked(api.voteOnReview).mockResolvedValue({ voted: true, type: "upvote" });
+
+    renderSection();
+    await screen.findByRole("button", { name: "Votar a favor (0)" });
+
+    let finishOldFetch = () => {};
+    vi.mocked(api.getMovieReviews).mockReturnValue(
+      new Promise((resolve) => {
+        finishOldFetch = () => resolve({ reviews: { items: [stale], total: 1, page: 1, perPage: PER_PAGE } });
+      })
+    );
+    act(() => {
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(api.getMovieReviews).toHaveBeenCalledTimes(2));
+    await userEvent.click(screen.getByRole("button", { name: "Votar a favor (0)" }));
+    await screen.findByRole("button", { name: "Votar a favor (1)" });
+    await act(async () => {
+      finishOldFetch();
+      // O TanStack Query avisa os componentes no próximo ciclo do event loop.
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+
+    expect(screen.getByRole("button", { name: "Votar a favor (1)", pressed: true })).toBeInTheDocument();
+  });
+
+  it("ends the session when a vote is refused for an invalid token", async () => {
+    signIn();
+    mockList([reviewBy("maria", { upvotes: 0, downvotes: 0, myVote: null })]);
+    vi.mocked(api.voteOnReview).mockRejectedValue(new ApiError(401, "Unauthorized."));
+
+    renderSection();
+    await userEvent.click(await screen.findByRole("button", { name: "Votar a favor (0)" }));
+
+    await waitFor(() => expect(window.localStorage.getItem(TOKEN_KEY)).toBeNull());
+  });
+
+  it("keeps the pagination on screen while the next page loads", async () => {
+    mockList([reviewBy("maria", { upvotes: 0, downvotes: 0, myVote: null })], 30);
+
+    renderSection();
+    const next = await screen.findByRole("button", { name: "Próxima" });
+    vi.mocked(api.getMovieReviews).mockReturnValue(new Promise(() => {}));
+    await userEvent.click(next);
+
+    expect(screen.getByText("Página 2 de 3")).toBeInTheDocument();
+    expect(next).toHaveFocus();
+    expect(screen.getByRole("status")).toHaveTextContent("Carregando críticas...");
+  });
+
+  it("keeps the form buttons closed until the saved review is loaded", async () => {
+    signIn();
+    mockList([]);
+    vi.mocked(api.createReview).mockResolvedValue({ review: myReview });
+
+    renderSection();
+    await screen.findByRole("button", { name: "Publicar crítica" });
+    let finishReload = () => {};
+    vi.mocked(api.getMyReview).mockReturnValue(
+      new Promise((resolve) => {
+        finishReload = () => resolve({ review: myReview });
+      })
+    );
+    await userEvent.click(within(screen.getByRole("group", { name: "Nota" })).getByRole("radio", { name: "5 estrelas" }));
+    await userEvent.click(screen.getByRole("button", { name: "Publicar crítica" }));
+    await waitFor(() => expect(api.createReview).toHaveBeenCalled());
+    await act(async () => {});
+
+    expect(screen.getByRole("button", { name: "Publicar crítica" })).toBeDisabled();
+    await act(async () => finishReload());
+    expect(await screen.findByRole("button", { name: "Atualizar crítica" })).toBeEnabled();
+  });
+
+  it("announces a loading failure", async () => {
+    vi.mocked(api.getMovieReviews).mockRejectedValue(new ApiError(400, "Bad request"));
+
+    renderSection();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar isso agora.");
   });
 
   it("goes back a page when the last one no longer exists", async () => {

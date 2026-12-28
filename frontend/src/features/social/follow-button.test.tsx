@@ -4,14 +4,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getUserProfile } from "@/features/profile/api";
 import type { ProfileResponse } from "@/features/profile/types";
 import { ApiError } from "@/lib/api-client";
-import { renderApp, signIn } from "@/test/session";
+import { renderApp, signIn, TOKEN_KEY } from "@/test/session";
 import { toggleFollow } from "./api";
 import { FollowButton } from "./follow-button";
 
 vi.mock("./api");
 vi.mock("@/features/profile/api");
 
-function profile(isFollowing: boolean): ProfileResponse {
+function profile(isFollowing: boolean | null): ProfileResponse {
   return {
     profile: { id: "maria", username: "maria", avatarUrl: null, createdAt: "", score: 0, badges: [], isFollowing },
     reviews: { items: [], total: 0, page: 1, perPage: 10 },
@@ -48,5 +48,15 @@ describe("FollowButton", () => {
 
     expect(await screen.findByRole("button", { name: "Deixar de seguir" })).toBeEnabled();
     expect(toggleFollow).not.toHaveBeenCalled();
+  });
+
+  // O backend trata um token recusado como visitante nas rotas públicas.
+  it("ends the session when the API no longer recognises the reader", async () => {
+    vi.mocked(getUserProfile).mockResolvedValue(profile(null));
+
+    renderButton();
+
+    await vi.waitFor(() => expect(screen.queryByRole("button")).not.toBeInTheDocument());
+    expect(window.localStorage.getItem(TOKEN_KEY)).toBeNull();
   });
 });

@@ -3,6 +3,8 @@ import { QueryProvider } from "@/components/shared/query-provider";
 import { AuthProvider } from "@/features/auth/auth-context";
 import { setStoredToken } from "@/features/auth/token-storage";
 
+export { TOKEN_KEY } from "@/features/auth/token-storage";
+
 const ONE_HOUR = 3600;
 
 export function makeToken({ id = "me", username = "artur", expiresIn = ONE_HOUR } = {}): string {
