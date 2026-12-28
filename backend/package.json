@@ -13,6 +13,7 @@
     "start": "node dist/server.js",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
     "backfill:review-movie-snapshot": "tsx scripts/backfill-review-movie-snapshot.ts"
   },
   "keywords": [],
