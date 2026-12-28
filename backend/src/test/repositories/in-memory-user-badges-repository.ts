@@ -13,6 +13,7 @@ export class InMemoryUserBadgesRepository implements UserBadgesRepository {
   constructor(private badgesRepository: InMemoryBadgesRepository) {}
 
   async create(userId: string, badgeId: string): Promise<void> {
+    if (this.items.some((item) => item.userId === userId && item.badgeId === badgeId)) return;
     this.items.push({ userId, badgeId });
   }
 

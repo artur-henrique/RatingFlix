@@ -92,6 +92,17 @@ export class PrismaReviewsRepository implements ReviewsRepository {
     return prisma.review.count({ where: { userId, createdAt: { gte: since } } });
   }
 
+  async findAuthorIds(limit: number, after?: string): Promise<string[]> {
+    const authors = await prisma.review.groupBy({
+      by: ["userId"],
+      where: { userId: { gt: after } },
+      orderBy: { userId: "asc" },
+      take: limit,
+    });
+
+    return authors.map(({ userId }) => userId);
+  }
+
   async findManyByMoviePaginated(
     tmdbId: string,
     mediaType: MediaType,

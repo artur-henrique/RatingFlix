@@ -36,6 +36,8 @@ export interface ReviewsRepository {
   findById(id: string): Promise<Review | null>;
   findByUserAndMedia(userId: string, tmdbId: string, mediaType: MediaType): Promise<Review | null>;
   countByUserId(userId: string, since?: Date): Promise<number>;
+  // Autores em ordem estável, para percorrer todos em lotes.
+  findAuthorIds(limit: number, after?: string): Promise<string[]>;
   findManyByMoviePaginated(
     tmdbId: string,
     mediaType: MediaType,

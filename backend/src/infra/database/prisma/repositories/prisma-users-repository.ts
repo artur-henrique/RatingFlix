@@ -24,6 +24,10 @@ export class PrismaUsersRepository implements UsersRepository {
     return user;
   }
 
+  async updatePasswordHash(userId: string, passwordHash: string): Promise<void> {
+    await prisma.user.updateMany({ where: { id: userId }, data: { passwordHash } });
+  }
+
   async findById(id: string): Promise<User | null> {
     const user = await prisma.user.findUnique({
       where: { id },

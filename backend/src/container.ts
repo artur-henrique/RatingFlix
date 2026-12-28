@@ -75,9 +75,18 @@ export function makeUseCases(deps: Dependencies) {
   );
 
   return {
-    refreshActivityBadges: new RefreshActivityBadgesUseCase(deps.userBadgesRepository, recalculateUserGamification),
+    refreshActivityBadges: new RefreshActivityBadgesUseCase(
+      deps.reviewsRepository,
+      deps.userBadgesRepository,
+      recalculateUserGamification
+    ),
     registerUser: new RegisterUserUseCase(deps.usersRepository, deps.passwordHasher),
-    authenticateUser: new AuthenticateUserUseCase(deps.usersRepository, deps.passwordHasher, deps.tokenService),
+    authenticateUser: new AuthenticateUserUseCase(
+      deps.usersRepository,
+      deps.passwordHasher,
+      deps.tokenService,
+      deps.logger
+    ),
     createReview: new CreateReviewUseCase(
       deps.reviewsRepository,
       recalculateUserGamification,

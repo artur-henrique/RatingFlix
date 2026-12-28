@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { describe, it, expect, beforeEach } from "vitest";
 import { GetMovieReviewsUseCase } from "./get-movie-reviews.js";
 import { InMemoryUsersRepository } from "../../test/repositories/in-memory-users-repository.js";
@@ -37,12 +38,9 @@ describe("Get Movie Reviews Use Case", () => {
   });
 
   it("should paginate results", async () => {
-    const user = await usersRepository.create(
-      new User({ username: "artur", email: "artur@example.com", passwordHash: "hash" })
-    );
-
+    // Um autor por crítica: o banco não aceita duas do mesmo título por pessoa.
     for (let i = 1; i <= 5; i++) {
-      await reviewsRepository.create(new Review({ userId: user.id, tmdbId: "550", mediaType: "movie", rating: 4 }));
+      await reviewsRepository.create(new Review({ userId: randomUUID(), tmdbId: "550", mediaType: "movie", rating: 4 }));
     }
 
     const firstPage = await sut.execute({ tmdbId: "550", mediaType: "movie", page: 1, perPage: 2 });

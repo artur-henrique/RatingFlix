@@ -1,4 +1,6 @@
 import { prisma } from "../../../../shared/infra/database/prisma.js";
+import { ReviewNotFoundError } from "../../../../domain/errors/review-not-found-error.js";
+import { isMissingRelation } from "../errors.js";
 import { Vote } from "../../../../domain/entities/vote.js";
 import { ReviewVoteSummary, VotesRepository } from "../../../../domain/repositories/votes-repository.js";
 
@@ -9,11 +11,16 @@ export class PrismaVotesRepository implements VotesRepository {
   async save(vote: Vote): Promise<Vote> {
     const { id, userId, reviewId, type, createdAt } = vote;
 
-    await prisma.vote.upsert({
-      where: { userId_reviewId: { userId, reviewId } },
-      create: { id, userId, reviewId, type, createdAt },
-      update: { type },
-    });
+    try {
+      await prisma.vote.upsert({
+        where: { userId_reviewId: { userId, reviewId } },
+        create: { id, userId, reviewId, type, createdAt },
+        update: { type },
+      });
+    } catch (error) {
+      // A crítica foi excluída entre a checagem do use case e a gravação.
+      throw isMissingRelation(error, "review_id") ? new ReviewNotFoundError() : error;
+    }
 
     return vote;
   }

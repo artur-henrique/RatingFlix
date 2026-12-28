@@ -1,3 +1,4 @@
+import { InjectOptions } from "fastify";
 import { describe, expect, it } from "vitest";
 import { ExternalServiceError } from "./domain/errors/external-service-error.js";
 import { MovieService } from "./domain/services/movie-service.js";
@@ -149,6 +150,34 @@ describe("HTTP API", () => {
       expect((await attempt()).statusCode).toBe(429);
     });
 
+    it("should allow 300 requests a minute by default, then answer with a stable code", async () => {
+      const { app } = makeTestApp();
+
+      for (let i = 0; i < 300; i++) {
+        expect((await app.inject("/")).statusCode).toBe(200);
+      }
+      const blocked = await app.inject("/");
+
+      expect(blocked.statusCode).toBe(429);
+      expect(blocked.json().code).toBe("RATE_LIMITED");
+    });
+
+    it("should ignore forwarded addresses when there is no trusted proxy", async () => {
+      const { app } = makeTestApp({}, { rateLimitMax: 1 });
+      const from = (ip: string) => app.inject({ url: "/", headers: { "x-forwarded-for": ip } });
+
+      expect((await from("10.0.0.1")).statusCode).toBe(200);
+      expect((await from("10.0.0.2")).statusCode).toBe(429);
+    });
+
+    it("should not believe addresses written before the trusted proxy", async () => {
+      const { app } = makeTestApp({}, { trustProxyHops: 1, rateLimitMax: 1 });
+      const from = (chain: string) => app.inject({ url: "/", headers: { "x-forwarded-for": chain } });
+
+      expect((await from("1.1.1.1, 10.0.0.1")).statusCode).toBe(200);
+      expect((await from("2.2.2.2, 10.0.0.1")).statusCode).toBe(429);
+    });
+
     it("should count clients behind a trusted proxy separately", async () => {
       const { app } = makeTestApp({}, { trustProxyHops: 1, rateLimitMax: 1 });
       const from = (ip: string) => app.inject({ url: "/", headers: { "x-forwarded-for": ip } });
@@ -223,5 +252,36 @@ describe("HTTP API", () => {
       movieTitle: "Clube da Luta",
       moviePosterPath: expect.stringContaining("https://"),
     });
+  });
+
+  // Rota nova nasce protegida: para ser pública, precisa entrar nesta lista.
+  it("should require a login on every route that is not listed as public", async () => {
+    const publicRoutes = [
+      "GET /",
+      "POST /users",
+      "POST /sessions",
+      "GET /profiles/:username",
+      "GET /movies/search",
+      "GET /movies/:mediaType/:id",
+      "GET /movies/:tmdbId/reviews",
+    ];
+    const { app } = makeTestApp();
+    const routes: { method: InjectOptions["method"]; url: string }[] = [];
+    app.addHook("onRoute", ({ method, url }) => {
+      for (const verb of [method].flat()) {
+        if (verb !== "HEAD" && verb !== "OPTIONS") routes.push({ method: verb as InjectOptions["method"], url });
+      }
+    });
+    await app.ready();
+
+    const unprotected: string[] = [];
+    for (const { method, url } of routes) {
+      const response = await app.inject({ method, url: url.replace(/:\w+/g, "1") });
+      const name = `${method} ${url}`;
+      if (!publicRoutes.includes(name) && response.statusCode !== 401) unprotected.push(name);
+    }
+
+    expect(routes.length).toBeGreaterThan(publicRoutes.length);
+    expect(unprotected).toStrictEqual([]);
   });
 });

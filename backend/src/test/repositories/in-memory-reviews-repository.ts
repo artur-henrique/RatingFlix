@@ -1,3 +1,5 @@
+import { ReviewAlreadyExistsError } from "../../domain/errors/review-already-exists-error.js";
+import { ReviewNotFoundError } from "../../domain/errors/review-not-found-error.js";
 import { Review } from "../../domain/entities/review.js";
 import { ReviewsRepository, ReviewWithAuthor } from "../../domain/repositories/reviews-repository.js";
 import { Paginated, PaginationParams } from "../../domain/repositories/pagination.js";
@@ -10,15 +12,19 @@ export class InMemoryReviewsRepository implements ReviewsRepository {
   constructor(private usersRepository?: InMemoryUsersRepository) {}
 
   async create(review: Review): Promise<Review> {
+    if (await this.findByUserAndMedia(review.userId, review.tmdbId, review.mediaType)) {
+      throw new ReviewAlreadyExistsError();
+    }
     this.items.push(review);
     return review;
   }
 
   async save(review: Review): Promise<Review> {
     const index = this.items.findIndex((item) => item.id === review.id);
-    if (index >= 0) {
-      this.items[index] = review;
+    if (index < 0) {
+      throw new ReviewNotFoundError();
     }
+    this.items[index] = review;
     return review;
   }
 
@@ -43,6 +49,11 @@ export class InMemoryReviewsRepository implements ReviewsRepository {
 
   async countByUserId(userId: string, since = new Date(0)): Promise<number> {
     return this.items.filter((item) => item.userId === userId && item.createdAt >= since).length;
+  }
+
+  async findAuthorIds(limit: number, after = ""): Promise<string[]> {
+    const authorIds = [...new Set(this.items.map((item) => item.userId))].sort();
+    return authorIds.filter((id) => id > after).slice(0, limit);
   }
 
   async findManyByMoviePaginated(

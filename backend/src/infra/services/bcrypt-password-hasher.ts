@@ -18,4 +18,8 @@ export class BcryptPasswordHasher implements PasswordHasher {
     const matches = await bcrypt.compare(password, hash ?? (await this.decoyHash));
     return hash !== null && matches;
   }
+
+  needsRehash(hash: string): boolean {
+    return bcrypt.getRounds(hash) < this.cost;
+  }
 }

@@ -51,7 +51,9 @@ export function errorHandler(error: FastifyError, request: FastifyRequest, reply
   // Erros do próprio Fastify causados pelo cliente: JSON malformado (400),
   // corpo grande demais (413), content-type não suportado (415)...
   if (error.statusCode && error.statusCode >= 400 && error.statusCode < 500) {
-    return reply.status(error.statusCode).send({ message: error.message, code: error.code });
+    // O erro do limite de requisições não vem com código próprio.
+    const code = error.statusCode === 429 ? "RATE_LIMITED" : error.code;
+    return reply.status(error.statusCode).send({ message: error.message, code });
   }
 
   request.log.error({ err: error }, "Unhandled error");

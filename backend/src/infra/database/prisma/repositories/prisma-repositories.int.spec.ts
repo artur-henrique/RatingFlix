@@ -112,4 +112,36 @@ describe("Prisma repositories", () => {
       prisma.review.create({ data: { userId: id, tmdbId: "550", mediaType: "movie", rating: 9 } })
     ).rejects.toThrow("reviews_rating_check");
   });
+
+  it("should report a vote on a review deleted meanwhile", async () => {
+    const { id } = await createUser("artur");
+
+    await expect(votes.save(new Vote({ userId: id, reviewId: newReview(id).id, type: "upvote" }))).rejects.toBeInstanceOf(
+      ReviewNotFoundError
+    );
+  });
+
+  it("should list each author once, a batch at a time", async () => {
+    const ids = [(await createUser("aaa")).id, (await createUser("bbb")).id, (await createUser("ccc")).id].sort();
+    for (const id of ids) {
+      await reviews.create(newReview(id));
+      await reviews.create(new Review({ userId: id, tmdbId: "603", mediaType: "movie", rating: 4 }));
+    }
+
+    const first = await reviews.findAuthorIds(2);
+    const second = await reviews.findAuthorIds(2, first.at(-1));
+
+    expect(first).toStrictEqual(ids.slice(0, 2));
+    expect(second).toStrictEqual(ids.slice(2));
+  });
+
+  it("should replace only the password hash of that user", async () => {
+    const user = await createUser("artur");
+    const other = await createUser("maria");
+
+    await users.updatePasswordHash(user.id, "new-hash");
+
+    expect((await users.findById(user.id))?.passwordHash).toBe("new-hash");
+    expect((await users.findById(other.id))?.passwordHash).toBe("hash");
+  });
 });

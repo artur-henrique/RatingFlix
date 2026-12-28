@@ -44,9 +44,6 @@ export const BADGE_RULES: BadgeRequirement[] = [
   { name: "Spielberg", minScore: 700, minReviews: 150, minRecentReviews: 4, minUpvotes: 350 },
 ];
 
-// Dependem de críticas recentes, então podem ser perdidos só com o passar do tempo.
-export const ACTIVITY_BADGES = BADGE_RULES.filter((rule) => rule.minRecentReviews > 0).map((rule) => rule.name);
-
 export class RecalculateUserGamificationUseCase {
   constructor(
     private reviewsRepository: ReviewsRepository,

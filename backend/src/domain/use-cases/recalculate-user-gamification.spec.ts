@@ -166,4 +166,22 @@ describe("Recalculate User Gamification Use Case", () => {
     expect(activeBadges.map((b) => b.name)).not.toContain("Morpheus");
     expect(activeBadges.map((b) => b.name)).toContain("Matrix");
   });
+
+  it.each([
+    [9, false],
+    [10, true],
+  ])("should require 10 upvotes for Neo (%i upvotes)", async (upvotes, qualifies) => {
+    const userId = randomUUID();
+    for (let i = 0; i < 40; i++) {
+      await reviewsRepository.create(new Review({ userId, tmdbId: `${i}`, mediaType: "movie", rating: 5 }));
+    }
+    const reviewId = reviewsRepository.items[0].id;
+    for (let i = 0; i < upvotes; i++) {
+      await votesRepository.save(new Vote({ userId: randomUUID(), reviewId, type: "upvote" }));
+    }
+
+    const { qualifiedBadges } = await sut.execute({ userId });
+
+    expect(qualifiedBadges.includes("Neo")).toBe(qualifies);
+  });
 });

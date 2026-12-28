@@ -56,6 +56,12 @@ describe("TmdbMovieService", () => {
     await expect(sut.searchMovies("matrix")).rejects.toBeInstanceOf(ExternalServiceError);
   });
 
+  it("should refuse an answer in an unexpected shape", async () => {
+    stubFetch({ results: [{ id: "not-a-number", media_type: "movie" }] });
+
+    await expect(sut.searchMovies("matrix")).rejects.toBeInstanceOf(ExternalServiceError);
+  });
+
   it("should give up when TMDB takes too long", async () => {
     vi.stubGlobal(
       "fetch",
