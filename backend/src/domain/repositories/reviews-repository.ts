@@ -34,7 +34,6 @@ export interface ReviewsRepository {
   delete(id: string): Promise<void>;
   findById(id: string): Promise<Review | null>;
   findByUserAndMedia(userId: string, tmdbId: string, mediaType: "movie" | "tv"): Promise<Review | null>;
-  findManyByMovie(tmdbId: string, mediaType: "movie" | "tv"): Promise<Review[]>;
   findManyByUserId(userId: string): Promise<Review[]>;
   findManyByMoviePaginated(
     tmdbId: string,

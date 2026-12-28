@@ -16,51 +16,9 @@ export class PrismaBadgesRepository implements BadgesRepository {
     return badge;
   }
 
-  async findById(id: string): Promise<Badge | null> {
-    const badge = await prisma.badge.findUnique({
-      where: { id },
-    });
-
-    if (!badge) {
-      return null;
-    }
-
-    return new Badge({
-      id: badge.id,
-      name: badge.name,
-      description: badge.description,
-      iconUrl: badge.iconUrl,
-    });
-  }
-
-  async findByName(name: string): Promise<Badge | null> {
-    const badge = await prisma.badge.findUnique({
-      where: { name },
-    });
-
-    if (!badge) {
-      return null;
-    }
-
-    return new Badge({
-      id: badge.id,
-      name: badge.name,
-      description: badge.description,
-      iconUrl: badge.iconUrl,
-    });
-  }
-
   async findMany(): Promise<Badge[]> {
     const badges = await prisma.badge.findMany();
 
-    return badges.map(
-      (badge: any) =>
-        new Badge({
-          id: badge.id,
-          name: badge.name,
-          description: badge.description,
-          iconUrl: badge.iconUrl,
-        })
-    );
+    return badges.map((badge) => new Badge(badge));
   }
 }

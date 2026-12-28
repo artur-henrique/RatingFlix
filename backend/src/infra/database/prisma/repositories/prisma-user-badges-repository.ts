@@ -33,14 +33,6 @@ export class PrismaUserBadgesRepository implements UserBadgesRepository {
       },
     });
 
-    return userBadges.map(
-      (ub: any) =>
-        new Badge({
-          id: ub.badge.id,
-          name: ub.badge.name,
-          description: ub.badge.description,
-          iconUrl: ub.badge.iconUrl,
-        })
-    );
+    return userBadges.map(({ badge }) => new Badge(badge));
   }
 }

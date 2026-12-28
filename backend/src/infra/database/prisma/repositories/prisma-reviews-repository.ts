@@ -1,7 +1,13 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "../../../../shared/infra/database/prisma.js";
 import { Review } from "../../../../domain/entities/review.js";
 import { ReviewsRepository, ReviewWithAuthor } from "../../../../domain/repositories/reviews-repository.js";
+import { authorSelect, toReview, toReviewWithAuthor } from "../mappers/review-mapper.js";
 import { Paginated, PaginationParams } from "../../../../domain/repositories/pagination.js";
+
+// O id desempata datas iguais: sem ele, uma review poderia se repetir ou sumir
+// entre duas páginas.
+const NEWEST_FIRST: Prisma.ReviewOrderByWithRelationInput[] = [{ createdAt: "desc" }, { id: "desc" }];
 
 export class PrismaReviewsRepository implements ReviewsRepository {
   async create(review: Review): Promise<Review> {
@@ -51,18 +57,7 @@ export class PrismaReviewsRepository implements ReviewsRepository {
       return null;
     }
 
-    return new Review({
-      id: review.id,
-      userId: review.userId,
-      tmdbId: review.tmdbId,
-      mediaType: review.mediaType as "movie" | "tv",
-      rating: review.rating,
-      content: review.content,
-      movieTitle: review.movieTitle,
-      moviePosterPath: review.moviePosterPath,
-      createdAt: review.createdAt,
-      updatedAt: review.updatedAt,
-    });
+    return toReview(review);
   }
 
   async findByUserAndMedia(userId: string, tmdbId: string, mediaType: "movie" | "tv"): Promise<Review | null> {
@@ -78,67 +73,13 @@ export class PrismaReviewsRepository implements ReviewsRepository {
       return null;
     }
 
-    return new Review({
-      id: review.id,
-      userId: review.userId,
-      tmdbId: review.tmdbId,
-      mediaType: review.mediaType as "movie" | "tv",
-      rating: review.rating,
-      content: review.content,
-      movieTitle: review.movieTitle,
-      moviePosterPath: review.moviePosterPath,
-      createdAt: review.createdAt,
-      updatedAt: review.updatedAt,
-    });
-  }
-
-  async findManyByMovie(tmdbId: string, mediaType: "movie" | "tv"): Promise<Review[]> {
-    const reviews = await prisma.review.findMany({
-      where: {
-        tmdbId,
-        mediaType,
-      },
-    });
-
-    return reviews.map(
-      (review: any) =>
-        new Review({
-          id: review.id,
-          userId: review.userId,
-          tmdbId: review.tmdbId,
-          mediaType: review.mediaType as "movie" | "tv",
-          rating: review.rating,
-          content: review.content,
-          movieTitle: review.movieTitle,
-          moviePosterPath: review.moviePosterPath,
-          createdAt: review.createdAt,
-          updatedAt: review.updatedAt,
-        })
-    );
+    return toReview(review);
   }
 
   async findManyByUserId(userId: string): Promise<Review[]> {
-    const reviews = await prisma.review.findMany({
-      where: {
-        userId,
-      },
-    });
+    const reviews = await prisma.review.findMany({ where: { userId } });
 
-    return reviews.map(
-      (review: any) =>
-        new Review({
-          id: review.id,
-          userId: review.userId,
-          tmdbId: review.tmdbId,
-          mediaType: review.mediaType as "movie" | "tv",
-          rating: review.rating,
-          content: review.content,
-          movieTitle: review.movieTitle,
-          moviePosterPath: review.moviePosterPath,
-          createdAt: review.createdAt,
-          updatedAt: review.updatedAt,
-        })
-    );
+    return reviews.map(toReview);
   }
 
   async findManyByMoviePaginated(
@@ -151,8 +92,8 @@ export class PrismaReviewsRepository implements ReviewsRepository {
     const [reviews, total] = await Promise.all([
       prisma.review.findMany({
         where,
-        include: { user: true },
-        orderBy: { createdAt: "desc" },
+        include: authorSelect,
+        orderBy: NEWEST_FIRST,
         skip: (page - 1) * perPage,
         take: perPage,
       }),
@@ -160,22 +101,7 @@ export class PrismaReviewsRepository implements ReviewsRepository {
     ]);
 
     return {
-      items: reviews.map((review: any) => ({
-        id: review.id,
-        tmdbId: review.tmdbId,
-        mediaType: review.mediaType as "movie" | "tv",
-        rating: review.rating,
-        content: review.content,
-        movieTitle: review.movieTitle,
-        moviePosterPath: review.moviePosterPath,
-        createdAt: review.createdAt,
-        updatedAt: review.updatedAt,
-        author: {
-          id: review.user.id,
-          username: review.user.username,
-          avatarUrl: review.user.avatarUrl,
-        },
-      })),
+      items: reviews.map(toReviewWithAuthor),
       total,
       page,
       perPage,
@@ -191,8 +117,8 @@ export class PrismaReviewsRepository implements ReviewsRepository {
     const [reviews, total] = await Promise.all([
       prisma.review.findMany({
         where,
-        include: { user: true },
-        orderBy: { createdAt: "desc" },
+        include: authorSelect,
+        orderBy: NEWEST_FIRST,
         skip: (page - 1) * perPage,
         take: perPage,
       }),
@@ -200,22 +126,7 @@ export class PrismaReviewsRepository implements ReviewsRepository {
     ]);
 
     return {
-      items: reviews.map((review: any) => ({
-        id: review.id,
-        tmdbId: review.tmdbId,
-        mediaType: review.mediaType as "movie" | "tv",
-        rating: review.rating,
-        content: review.content,
-        movieTitle: review.movieTitle,
-        moviePosterPath: review.moviePosterPath,
-        createdAt: review.createdAt,
-        updatedAt: review.updatedAt,
-        author: {
-          id: review.user.id,
-          username: review.user.username,
-          avatarUrl: review.user.avatarUrl,
-        },
-      })),
+      items: reviews.map(toReviewWithAuthor),
       total,
       page,
       perPage,
@@ -228,7 +139,7 @@ export class PrismaReviewsRepository implements ReviewsRepository {
     const [reviews, total] = await Promise.all([
       prisma.review.findMany({
         where,
-        orderBy: { createdAt: "desc" },
+        orderBy: NEWEST_FIRST,
         skip: (page - 1) * perPage,
         take: perPage,
       }),
@@ -236,21 +147,7 @@ export class PrismaReviewsRepository implements ReviewsRepository {
     ]);
 
     return {
-      items: reviews.map(
-        (review: any) =>
-          new Review({
-            id: review.id,
-            userId: review.userId,
-            tmdbId: review.tmdbId,
-            mediaType: review.mediaType as "movie" | "tv",
-            rating: review.rating,
-            content: review.content,
-            movieTitle: review.movieTitle,
-            moviePosterPath: review.moviePosterPath,
-            createdAt: review.createdAt,
-            updatedAt: review.updatedAt,
-          })
-      ),
+      items: reviews.map(toReview),
       total,
       page,
       perPage,

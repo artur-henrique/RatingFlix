@@ -23,18 +23,7 @@ export class PrismaUsersRepository implements UsersRepository {
       where: { id },
     });
 
-    if (!user) {
-      return null;
-    }
-
-    return new User({
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      passwordHash: user.passwordHash,
-      avatarUrl: user.avatarUrl,
-      createdAt: user.createdAt,
-    });
+    return user && new User(user);
   }
 
   async findByEmail(email: string): Promise<User | null> {
@@ -42,18 +31,7 @@ export class PrismaUsersRepository implements UsersRepository {
       where: { email },
     });
 
-    if (!user) {
-      return null;
-    }
-
-    return new User({
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      passwordHash: user.passwordHash,
-      avatarUrl: user.avatarUrl,
-      createdAt: user.createdAt,
-    });
+    return user && new User(user);
   }
 
   async findByUsername(username: string): Promise<User | null> {
@@ -61,17 +39,6 @@ export class PrismaUsersRepository implements UsersRepository {
       where: { username },
     });
 
-    if (!user) {
-      return null;
-    }
-
-    return new User({
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      passwordHash: user.passwordHash,
-      avatarUrl: user.avatarUrl,
-      createdAt: user.createdAt,
-    });
+    return user && new User(user);
   }
 }
