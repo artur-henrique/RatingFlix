@@ -2,14 +2,8 @@ import { MovieDetails, MovieService, SearchMovieResult } from "../../domain/serv
 
 export class TmdbMovieService implements MovieService {
   private baseUrl = "https://api.themoviedb.org/3";
-  private token: string;
 
-  constructor() {
-    this.token = process.env.TMDB_API_BEARER_TOKEN || "";
-    if (!this.token) {
-      console.warn("Warning: TMDB_API_BEARER_TOKEN is not configured in environment variables.");
-    }
-  }
+  constructor(private token: string) {}
 
   private getHeaders() {
     return {

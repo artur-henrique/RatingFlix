@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import bcrypt from "bcryptjs";
+import { BcryptPasswordHasher } from "../../infra/services/bcrypt-password-hasher.js";
 import { RegisterUserUseCase } from "./register-user.js";
 import { InMemoryUsersRepository } from "../../test/repositories/in-memory-users-repository.js";
 import { UserAlreadyExistsError } from "../errors/user-already-exists-error.js";
@@ -10,7 +11,7 @@ let sut: RegisterUserUseCase; // System Under Test
 describe("Register User Use Case", () => {
   beforeEach(() => {
     usersRepository = new InMemoryUsersRepository();
-    sut = new RegisterUserUseCase(usersRepository);
+    sut = new RegisterUserUseCase(usersRepository, new BcryptPasswordHasher(4));
   });
 
   it("should be able to register a new user", async () => {

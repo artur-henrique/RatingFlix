@@ -3,9 +3,10 @@ import { Vote } from "../entities/vote.js";
 import { VotesRepository } from "../repositories/votes-repository.js";
 import { ReviewsRepository } from "../repositories/reviews-repository.js";
 import { RecalculateUserGamificationUseCase } from "./recalculate-user-gamification.js";
+import { ReviewNotFoundError } from "../errors/review-not-found-error.js";
 import { SelfVotingError } from "../errors/self-voting-error.js";
 
-const voteOnReviewSchema = z.object({
+export const voteOnReviewSchema = z.object({
   userId: z.string().uuid("Invalid user ID format"),
   reviewId: z.string().uuid("Invalid review ID format"),
   type: z.enum(["upvote", "downvote"]),
@@ -31,7 +32,7 @@ export class VoteOnReviewUseCase {
     // 1. Verify review exists
     const review = await this.reviewsRepository.findById(data.reviewId);
     if (!review) {
-      throw new Error("Review not found.");
+      throw new ReviewNotFoundError();
     }
 
     // 2. Enforce business rule: Cannot vote on your own reviews!

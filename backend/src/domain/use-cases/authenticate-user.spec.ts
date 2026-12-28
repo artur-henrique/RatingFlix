@@ -1,21 +1,23 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import { AuthenticateUserUseCase } from "./authenticate-user.js";
 import { InMemoryUsersRepository } from "../../test/repositories/in-memory-users-repository.js";
+import { BcryptPasswordHasher } from "../../infra/services/bcrypt-password-hasher.js";
+import { JwtTokenService } from "../../infra/services/jwt-token-service.js";
 import { User } from "../entities/user.js";
 import { InvalidCredentialsError } from "../errors/invalid-credentials-error.js";
 
 let usersRepository: InMemoryUsersRepository;
+const passwordHasher = new BcryptPasswordHasher(4);
+const tokenService = new JwtTokenService("test-secret-value");
 let sut: AuthenticateUserUseCase; // System Under Test
 
 describe("Authenticate User Use Case", () => {
   beforeEach(async () => {
     usersRepository = new InMemoryUsersRepository();
-    sut = new AuthenticateUserUseCase(usersRepository);
+    sut = new AuthenticateUserUseCase(usersRepository, passwordHasher, tokenService);
 
     // Pre-create a user to authenticate against in tests
-    const passwordHash = await bcrypt.hash("correct-password", 6);
+    const passwordHash = await passwordHasher.hash("correct-password");
     const user = new User({
       username: "john_doe",
       email: "john@example.com",
@@ -36,9 +38,7 @@ describe("Authenticate User Use Case", () => {
     expect(token).toStrictEqual(expect.any(String));
 
     // Decode token and verify details
-    const decoded = jwt.verify(token, "super-secret-default-key") as { sub: string; username: string };
-    expect(decoded.sub).toBe(user.id);
-    expect(decoded.username).toBe("john_doe");
+    expect(tokenService.verify(token)).toStrictEqual({ id: user.id, username: "john_doe" });
   });
 
   it("should not be able to authenticate with a non-existent email", async () => {

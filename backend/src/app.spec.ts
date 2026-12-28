@@ -1,0 +1,157 @@
+import { describe, expect, it } from "vitest";
+import { MovieService } from "./domain/services/movie-service.js";
+import { makeTestApp } from "./test/make-test-app.js";
+
+const account = { username: "artur", email: "artur@example.com", password: "password123" };
+const review = { tmdbId: "550", mediaType: "movie", rating: 5, content: "Great." };
+
+describe("HTTP API", () => {
+  describe("client errors", () => {
+    it("should answer 400 to malformed JSON", async () => {
+      const { app } = makeTestApp();
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/sessions",
+        headers: { "content-type": "application/json" },
+        payload: "{ not json",
+      });
+
+      expect(response.statusCode).toBe(400);
+    });
+
+    it("should answer 400 to a missing body", async () => {
+      const { app } = makeTestApp();
+
+      const response = await app.inject({ method: "POST", url: "/sessions" });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.json().code).toBe("VALIDATION_ERROR");
+    });
+
+    it("should answer 415 to an unsupported content type", async () => {
+      const { app } = makeTestApp();
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/sessions",
+        headers: { "content-type": "application/xml" },
+        payload: "<a/>",
+      });
+
+      expect(response.statusCode).toBe(415);
+    });
+  });
+
+  it("should hide the details of an unexpected failure", async () => {
+    const movieService: MovieService = {
+      searchMovies: async () => {
+        throw new Error("secret detail");
+      },
+      getMovieDetails: async () => null,
+    };
+    const { app } = makeTestApp({ movieService });
+
+    const response = await app.inject("/movies/search?query=matrix");
+
+    expect(response.statusCode).toBe(500);
+    expect(response.body).not.toContain("secret detail");
+  });
+
+  describe("authentication", () => {
+    it("should register and sign in without exposing the password hash", async () => {
+      const { app } = makeTestApp();
+
+      const registered = await app.inject({ method: "POST", url: "/users", payload: account });
+      const session = await app.inject({ method: "POST", url: "/sessions", payload: account });
+
+      expect(registered.statusCode).toBe(201);
+      expect(session.statusCode).toBe(200);
+      expect(session.json().token).toEqual(expect.any(String));
+      expect(registered.body + session.body).not.toContain("passwordHash");
+    });
+
+    it("should answer with a stable code when credentials are wrong", async () => {
+      const { app } = makeTestApp();
+
+      const response = await app.inject({ method: "POST", url: "/sessions", payload: account });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.json().code).toBe("INVALID_CREDENTIALS");
+    });
+
+    it.each([undefined, "Bearer forged", "Basic abc"])("should refuse the authorization header %s", async (value) => {
+      const { app } = makeTestApp();
+
+      const response = await app.inject({ url: "/feed", headers: value ? { authorization: value } : {} });
+
+      expect(response.statusCode).toBe(401);
+    });
+  });
+
+  describe("reviews", () => {
+    it("should create, edit and delete a review", async () => {
+      const { app, signIn } = makeTestApp();
+      const { headers } = await signIn("artur");
+
+      const created = await app.inject({ method: "POST", url: "/reviews", headers, payload: review });
+      const url = `/reviews/${created.json().review.id}`;
+      const updated = await app.inject({ method: "PUT", url, headers, payload: { rating: 3, content: null } });
+      const deleted = await app.inject({ method: "DELETE", url, headers });
+
+      expect(created.statusCode).toBe(201);
+      expect(updated.json().review).toMatchObject({ rating: 3, movieTitle: "Clube da Luta" });
+      expect(deleted.statusCode).toBe(204);
+    });
+
+    it("should refuse a second review and changes by someone else", async () => {
+      const { app, signIn } = makeTestApp();
+      const author = await signIn("artur");
+      const other = await signIn("maria");
+      const created = await app.inject({ method: "POST", url: "/reviews", headers: author.headers, payload: review });
+
+      const repeated = await app.inject({ method: "POST", url: "/reviews", headers: author.headers, payload: review });
+      const deleted = await app.inject({
+        method: "DELETE",
+        url: `/reviews/${created.json().review.id}`,
+        headers: other.headers,
+      });
+
+      expect(repeated.statusCode).toBe(409);
+      expect(deleted.statusCode).toBe(403);
+    });
+
+    it("should tell voters their own vote, and hide it from anonymous readers", async () => {
+      const { app, signIn } = makeTestApp();
+      const author = await signIn("artur");
+      const voter = await signIn("maria");
+      const created = await app.inject({ method: "POST", url: "/reviews", headers: author.headers, payload: review });
+      await app.inject({
+        method: "POST",
+        url: `/reviews/${created.json().review.id}/votes`,
+        headers: voter.headers,
+        payload: { type: "upvote" },
+      });
+
+      const url = "/movies/550/reviews?mediaType=movie";
+      const asVoter = await app.inject({ url, headers: voter.headers });
+      const asAnonymous = await app.inject(url);
+
+      expect(asVoter.json().reviews.items[0].votes).toEqual({ upvotes: 1, downvotes: 0, myVote: "upvote" });
+      expect(asAnonymous.json().reviews.items[0].votes.myVote).toBeNull();
+    });
+  });
+
+  it("should return the movie snapshot in the profile reviews", async () => {
+    const { app, signIn } = makeTestApp();
+    const { headers } = await signIn("artur");
+    await app.inject({ method: "POST", url: "/reviews", headers, payload: review });
+
+    const response = await app.inject("/profiles/artur");
+
+    expect(response.json().reviews.items[0]).toMatchObject({
+      movieTitle: "Clube da Luta",
+      moviePosterPath: expect.stringContaining("https://"),
+    });
+  });
+});

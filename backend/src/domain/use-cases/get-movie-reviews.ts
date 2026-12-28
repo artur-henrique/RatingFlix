@@ -3,7 +3,7 @@ import { ReviewsRepository, ReviewWithAuthorAndVotes } from "../repositories/rev
 import { VotesRepository } from "../repositories/votes-repository.js";
 import { Paginated } from "../repositories/pagination.js";
 
-const getMovieReviewsSchema = z.object({
+export const getMovieReviewsSchema = z.object({
   tmdbId: z.string().min(1),
   mediaType: z.enum(["movie", "tv"]),
   page: z.coerce.number().int().min(1).default(1),

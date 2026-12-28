@@ -4,7 +4,7 @@ import { ReviewsRepository } from "../repositories/reviews-repository.js";
 import { ReviewNotFoundError } from "../errors/review-not-found-error.js";
 import { NotReviewOwnerError } from "../errors/not-review-owner-error.js";
 
-const updateReviewSchema = z.object({
+export const updateReviewSchema = z.object({
   reviewId: z.string().uuid("Invalid review ID format"),
   userId: z.string().uuid("Invalid user ID format"),
   rating: z.number().min(1, "Rating must be at least 1").max(5, "Rating cannot be more than 5"),

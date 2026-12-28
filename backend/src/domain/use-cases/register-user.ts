@@ -1,10 +1,10 @@
 import { z } from "zod";
-import bcrypt from "bcryptjs";
 import { User } from "../entities/user.js";
 import { UsersRepository } from "../repositories/users-repository.js";
+import { PasswordHasher } from "../services/password-hasher.js";
 import { UserAlreadyExistsError } from "../errors/user-already-exists-error.js";
 
-const registerUserSchema = z.object({
+export const registerUserSchema = z.object({
   username: z
     .string()
     .min(3, "Username must have at least 3 characters")
@@ -22,7 +22,10 @@ interface RegisterUserResponse {
 }
 
 export class RegisterUserUseCase {
-  constructor(private usersRepository: UsersRepository) {}
+  constructor(
+    private usersRepository: UsersRepository,
+    private passwordHasher: PasswordHasher
+  ) {}
 
   async execute(request: RegisterUserRequest): Promise<RegisterUserResponse> {
     const data = registerUserSchema.parse(request);
@@ -37,7 +40,7 @@ export class RegisterUserUseCase {
       throw new UserAlreadyExistsError(data.username);
     }
 
-    const passwordHash = await bcrypt.hash(data.password, 6);
+    const passwordHash = await this.passwordHasher.hash(data.password);
 
     const user = new User({
       username: data.username,

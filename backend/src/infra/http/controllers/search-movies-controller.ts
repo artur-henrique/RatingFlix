@@ -1,16 +1,12 @@
 import { FastifyReply, FastifyRequest } from "fastify";
-import { TmdbMovieService } from "../../services/tmdb-movie-service.js";
-import { SearchMoviesUseCase } from "../../../domain/use-cases/search-movies.js";
+import { searchMoviesSchema, SearchMoviesUseCase } from "../../../domain/use-cases/search-movies.js";
 
 export class SearchMoviesController {
-  async handle(request: FastifyRequest, reply: FastifyReply) {
-    const { query } = request.query as { query: string };
+  constructor(private searchMovies: SearchMoviesUseCase) {}
 
-    const movieService = new TmdbMovieService();
-    const searchMoviesUseCase = new SearchMoviesUseCase(movieService);
-
-    const { movies } = await searchMoviesUseCase.execute({ query });
+  handle = async (request: FastifyRequest, reply: FastifyReply) => {
+    const { movies } = await this.searchMovies.execute(searchMoviesSchema.parse(request.query));
 
     return reply.status(200).send({ movies });
-  }
+  };
 }

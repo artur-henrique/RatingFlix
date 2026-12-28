@@ -8,6 +8,7 @@ import { InMemoryBadgesRepository } from "../../test/repositories/in-memory-badg
 import { InMemoryUserBadgesRepository } from "../../test/repositories/in-memory-user-badges-repository.js";
 import { ReviewAlreadyExistsError } from "../errors/review-already-exists-error.js";
 import { MockMovieService } from "../../test/services/mock-movie-service.js";
+import { SilentLogger } from "../../test/services/silent-logger.js";
 import { MovieService, MovieDetails } from "../services/movie-service.js";
 
 let reviewsRepository: InMemoryReviewsRepository;
@@ -27,7 +28,7 @@ describe("Create Review Use Case", () => {
       userBadgesRepository
     );
     movieService = new MockMovieService();
-    sut = new CreateReviewUseCase(reviewsRepository, recalculateUserGamificationUseCase, movieService);
+    sut = new CreateReviewUseCase(reviewsRepository, recalculateUserGamificationUseCase, movieService, new SilentLogger());
   });
 
   it("should be able to create a new movie review", async () => {
@@ -80,7 +81,8 @@ describe("Create Review Use Case", () => {
         new InMemoryBadgesRepository(),
         new InMemoryUserBadgesRepository(new InMemoryBadgesRepository())
       ),
-      failingMovieService
+      failingMovieService,
+      new SilentLogger()
     );
 
     const { review } = await sut.execute({

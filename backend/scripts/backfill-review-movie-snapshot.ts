@@ -2,10 +2,11 @@
 // que introduziu esse snapshot (Etapa 9). Idempotente: só toca reviews com
 // movieTitle nulo, então pode ser rodado de novo sem efeito colateral.
 import { prisma } from "../src/shared/infra/database/prisma.js";
+import { parseEnv } from "../src/env.js";
 import { TmdbMovieService } from "../src/infra/services/tmdb-movie-service.js";
 
 async function main() {
-  const movieService = new TmdbMovieService();
+  const movieService = new TmdbMovieService(parseEnv(process.env).TMDB_API_BEARER_TOKEN);
 
   const pending = await prisma.review.findMany({
     where: { movieTitle: null },

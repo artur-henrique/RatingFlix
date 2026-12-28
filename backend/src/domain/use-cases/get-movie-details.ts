@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { MovieDetails, MovieService } from "../services/movie-service.js";
 
-const getMovieDetailsSchema = z.object({
+export const getMovieDetailsSchema = z.object({
   id: z.string().min(1, "Movie ID is required"),
   mediaType: z.enum(["movie", "tv"]),
 });

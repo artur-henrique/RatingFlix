@@ -4,8 +4,9 @@ import { ReviewsRepository } from "../repositories/reviews-repository.js";
 import { ReviewAlreadyExistsError } from "../errors/review-already-exists-error.js";
 import { RecalculateUserGamificationUseCase } from "./recalculate-user-gamification.js";
 import { MovieService } from "../services/movie-service.js";
+import { Logger } from "../services/logger.js";
 
-const createReviewSchema = z.object({
+export const createReviewSchema = z.object({
   userId: z.string().uuid("Invalid user ID format"),
   tmdbId: z.string().min(1, "TMDB ID is required"),
   mediaType: z.enum(["movie", "tv"]),
@@ -23,7 +24,8 @@ export class CreateReviewUseCase {
   constructor(
     private reviewsRepository: ReviewsRepository,
     private recalculateUserGamificationUseCase: RecalculateUserGamificationUseCase,
-    private movieService: MovieService
+    private movieService: MovieService,
+    private logger: Logger
   ) {}
 
   async execute(request: CreateReviewRequest): Promise<CreateReviewResponse> {
@@ -51,7 +53,7 @@ export class CreateReviewUseCase {
       movieTitle = movieDetails?.title ?? null;
       moviePosterPath = movieDetails?.posterPath ?? null;
     } catch (error) {
-      console.error("Failed to fetch movie snapshot for review creation:", error);
+      this.logger.error("Failed to fetch movie snapshot for review creation.", error);
     }
 
     const review = new Review({

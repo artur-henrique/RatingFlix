@@ -10,7 +10,7 @@ import { Badge } from "../entities/badge.js";
 import { calculateReputationScore } from "./recalculate-user-gamification.js";
 import { UserNotFoundError } from "../errors/user-not-found-error.js";
 
-const getUserProfileSchema = z.object({
+export const getUserProfileSchema = z.object({
   username: z.string().min(1),
   page: z.coerce.number().int().min(1).default(1),
   perPage: z.coerce.number().int().min(1).max(50).default(10),
