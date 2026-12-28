@@ -10,6 +10,10 @@ function base64UrlDecode(input: string): string {
   return atob(padded);
 }
 
+export function isExpired({ exp }: Pick<JwtPayload, "exp">): boolean {
+  return exp !== undefined && exp * 1000 <= Date.now();
+}
+
 /**
  * Decodifica (sem verificar assinatura) o payload de um JWT do backend.
  * Usado só para restaurar a sessão no reload da página a partir do token
