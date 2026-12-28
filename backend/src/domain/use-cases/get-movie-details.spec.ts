@@ -23,7 +23,7 @@ describe("Get Movie Details Use Case", () => {
   });
 
   it("should return null if movie details are not found", async () => {
-    const { movie } = await sut.execute({ id: "non-existent-id", mediaType: "movie" });
+    const { movie } = await sut.execute({ id: "999999999", mediaType: "movie" });
 
     expect(movie).toBeNull();
   });

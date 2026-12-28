@@ -4,7 +4,7 @@ import { UsersRepository } from "../repositories/users-repository.js";
 import { SelfFollowingError } from "../errors/self-following-error.js";
 import { UserNotFoundError } from "../errors/user-not-found-error.js";
 
-const followUserSchema = z.object({
+export const followUserSchema = z.object({
   followerId: z.string().uuid("Invalid follower ID format"),
   followingId: z.string().uuid("Invalid user ID format"),
 });

@@ -3,24 +3,24 @@ import { Badge } from "../../../../domain/entities/badge.js";
 import { UserBadgesRepository } from "../../../../domain/repositories/user-badges-repository.js";
 
 export class PrismaUserBadgesRepository implements UserBadgesRepository {
+  // As duas operações são idempotentes: votos simultâneos em críticas do mesmo
+  // autor podem conceder (ou retirar) o mesmo badge ao mesmo tempo.
   async create(userId: string, badgeId: string): Promise<void> {
-    await prisma.userBadge.create({
-      data: {
-        userId,
-        badgeId,
-      },
-    });
+    await prisma.userBadge.createMany({ data: [{ userId, badgeId }], skipDuplicates: true });
   }
 
   async delete(userId: string, badgeId: string): Promise<void> {
-    await prisma.userBadge.delete({
-      where: {
-        userId_badgeId: {
-          userId,
-          badgeId,
-        },
-      },
+    await prisma.userBadge.deleteMany({ where: { userId, badgeId } });
+  }
+
+  async findUserIdsByBadgeNames(names: string[]): Promise<string[]> {
+    const holders = await prisma.userBadge.findMany({
+      where: { badge: { name: { in: names } } },
+      distinct: ["userId"],
+      select: { userId: true },
     });
+
+    return holders.map(({ userId }) => userId);
   }
 
   async findManyByUserId(userId: string): Promise<Badge[]> {
@@ -33,14 +33,6 @@ export class PrismaUserBadgesRepository implements UserBadgesRepository {
       },
     });
 
-    return userBadges.map(
-      (ub: any) =>
-        new Badge({
-          id: ub.badge.id,
-          name: ub.badge.name,
-          description: ub.badge.description,
-          iconUrl: ub.badge.iconUrl,
-        })
-    );
+    return userBadges.map(({ badge }) => new Badge(badge));
   }
 }

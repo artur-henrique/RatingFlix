@@ -1,58 +1,68 @@
+import { z } from "zod";
+import { ExternalServiceError } from "../../domain/errors/external-service-error.js";
 import { MovieDetails, MovieService, SearchMovieResult } from "../../domain/services/movie-service.js";
+import { MediaType, mediaTypeSchema } from "../../domain/value-objects.js";
+
+const BASE_URL = "https://api.themoviedb.org/3";
+const IMAGE_URL = "https://image.tmdb.org/t/p";
+const DEFAULT_TIMEOUT_MS = 3000;
+
+// Filmes usam title/release_date; séries usam name/first_air_date.
+const titleSchema = z.object({
+  id: z.number(),
+  title: z.string().optional(),
+  name: z.string().optional(),
+  release_date: z.string().nullish(),
+  first_air_date: z.string().nullish(),
+  poster_path: z.string().nullish(),
+});
+
+// A busca também devolve pessoas e outros tipos, descartados em searchMovies.
+const searchSchema = z.object({
+  results: z.array(titleSchema.extend({ media_type: z.string() })),
+});
+
+const detailsSchema = titleSchema.extend({
+  overview: z.string().nullish(),
+  backdrop_path: z.string().nullish(),
+  vote_average: z.number().nullish(),
+});
 
 export class TmdbMovieService implements MovieService {
-  private baseUrl = "https://api.themoviedb.org/3";
-  private token: string;
-
-  constructor() {
-    this.token = process.env.TMDB_API_BEARER_TOKEN || "";
-    if (!this.token) {
-      console.warn("Warning: TMDB_API_BEARER_TOKEN is not configured in environment variables.");
-    }
-  }
-
-  private getHeaders() {
-    return {
-      accept: "application/json",
-      Authorization: `Bearer ${this.token}`,
-    };
-  }
+  constructor(
+    private token: string,
+    private timeoutMs = DEFAULT_TIMEOUT_MS
+  ) {}
 
   async searchMovies(query: string): Promise<SearchMovieResult[]> {
-    try {
-      const url = `${this.baseUrl}/search/multi?query=${encodeURIComponent(query)}&include_adult=false&language=pt-BR&page=1`;
-      const response = await fetch(url, {
-        method: "GET",
-        headers: this.getHeaders(),
-      });
+    const params = new URLSearchParams({ query, include_adult: "false", language: "pt-BR", page: "1" });
+    const data = await this.request(`/search/multi?${params}`, searchSchema);
 
-      if (!response.ok) {
-        throw new Error(`TMDB API error: ${response.statusText}`);
-      }
-
-      const data = await response.json() as any;
-
-      return (data.results || [])
-        .filter((item: any) => item.media_type === "movie" || item.media_type === "tv")
-        .map((item: any) => ({
-          id: String(item.id),
-          title: item.title || item.name || "",
-          posterPath: item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : null,
-          releaseDate: item.release_date || item.first_air_date || "",
-          mediaType: item.media_type as "movie" | "tv",
-        }));
-    } catch (error) {
-      console.error("Error searching movies on TMDB:", error);
-      throw new Error("Failed to search movies from external provider.");
-    }
+    return (data?.results ?? []).flatMap((item) => {
+      const mediaType = mediaTypeSchema.safeParse(item.media_type);
+      return mediaType.success ? [{ ...toSummary(item), mediaType: mediaType.data }] : [];
+    });
   }
 
-  async getMovieDetails(id: string, mediaType: "movie" | "tv"): Promise<MovieDetails | null> {
+  async getMovieDetails(id: string, mediaType: MediaType): Promise<MovieDetails | null> {
+    const data = await this.request(`/${mediaType}/${encodeURIComponent(id)}?language=pt-BR`, detailsSchema);
+
+    return (
+      data && {
+        ...toSummary(data),
+        overview: data.overview ?? "",
+        backdropPath: data.backdrop_path ? `${IMAGE_URL}/original${data.backdrop_path}` : null,
+        voteAverage: data.vote_average ?? 0,
+      }
+    );
+  }
+
+  // null = o TMDB respondeu que não existe; qualquer outra falha vira erro.
+  private async request<T>(path: string, schema: z.ZodType<T>): Promise<T | null> {
     try {
-      const url = `${this.baseUrl}/${mediaType}/${id}?language=pt-BR`;
-      const response = await fetch(url, {
-        method: "GET",
-        headers: this.getHeaders(),
+      const response = await fetch(`${BASE_URL}${path}`, {
+        headers: { accept: "application/json", Authorization: `Bearer ${this.token}` },
+        signal: AbortSignal.timeout(this.timeoutMs),
       });
 
       if (response.status === 404) {
@@ -60,23 +70,21 @@ export class TmdbMovieService implements MovieService {
       }
 
       if (!response.ok) {
-        throw new Error(`TMDB API error: ${response.statusText}`);
+        throw new Error(`TMDB answered with status ${response.status}`);
       }
 
-      const data = await response.json() as any;
-
-      return {
-        id: String(data.id),
-        title: data.title || data.name || "",
-        overview: data.overview || "",
-        posterPath: data.poster_path ? `https://image.tmdb.org/t/p/w500${data.poster_path}` : null,
-        backdropPath: data.backdrop_path ? `https://image.tmdb.org/t/p/original${data.backdrop_path}` : null,
-        releaseDate: data.release_date || data.first_air_date || "",
-        voteAverage: data.vote_average || 0,
-      };
+      return schema.parse(await response.json());
     } catch (error) {
-      console.error("Error fetching movie details from TMDB:", error);
-      throw new Error("Failed to fetch movie details from external provider.");
+      throw new ExternalServiceError("TMDB", error);
     }
   }
+}
+
+function toSummary(item: z.infer<typeof titleSchema>) {
+  return {
+    id: String(item.id),
+    title: item.title || item.name || "",
+    posterPath: item.poster_path ? `${IMAGE_URL}/w500${item.poster_path}` : null,
+    releaseDate: item.release_date || item.first_air_date || "",
+  };
 }

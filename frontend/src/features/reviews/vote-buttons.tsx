@@ -1,23 +1,39 @@
 "use client";
 
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ThumbsDown, ThumbsUp } from "lucide-react";
+import { FormError } from "@/components/shared/form-error";
 import { useAuth } from "@/features/auth/auth-context";
+import { requireToken } from "@/features/auth/require-token";
+import { getErrorMessage } from "@/lib/error-messages";
 import { cn } from "@/lib/utils";
 import { voteOnReview } from "./api";
-import type { ReviewVotes } from "./types";
+import { updateCachedVotes } from "./review-queries";
+import type { ReviewVotes, VoteType } from "./types";
 
-function applyVoteResult(
-  current: ReviewVotes,
-  result: { voted: boolean; type: "upvote" | "downvote" | null }
-): ReviewVotes {
-  const next = { ...current };
-  if (current.myVote === "upvote") next.upvotes -= 1;
-  if (current.myVote === "downvote") next.downvotes -= 1;
-  if (result.type === "upvote") next.upvotes += 1;
-  if (result.type === "downvote") next.downvotes += 1;
-  next.myVote = result.type;
+const VOTE_OPTIONS = [
+  {
+    type: "upvote",
+    countKey: "upvotes",
+    label: "Votar a favor",
+    countLabel: "Votos a favor",
+    Icon: ThumbsUp,
+    activeClass: "text-primary hover:text-primary",
+  },
+  {
+    type: "downvote",
+    countKey: "downvotes",
+    label: "Votar contra",
+    countLabel: "Votos contra",
+    Icon: ThumbsDown,
+    activeClass: "text-destructive hover:text-destructive",
+  },
+] as const;
+
+export function applyVoteResult(current: ReviewVotes, type: VoteType | null): ReviewVotes {
+  const next = { ...current, myVote: type };
+  if (current.myVote) next[`${current.myVote}s`] -= 1;
+  if (type) next[`${type}s`] += 1;
   return next;
 }
 
@@ -27,63 +43,53 @@ interface VoteButtonsProps {
   canVote: boolean;
 }
 
-// Estado local, não invalidação de query: a resposta do toggle já diz tudo
-// que precisamos pra recalcular upvotes/downvotes/myVote, sem precisar
-// buscar nada de novo — e este componente é usado em dois lugares com
-// queries diferentes (reviews do filme, feed), então acoplar a uma
-// invalidação específica de cada contexto pioraria a reutilização.
-export function VoteButtons({ reviewId, votes: initialVotes, canVote }: VoteButtonsProps) {
+// Os votos vêm sempre da query. Uma cópia em estado local ignoraria os dados
+// novos ao voltar para a tela, e o clique seguinte removeria o voto.
+export function VoteButtons({ reviewId, votes, canVote }: VoteButtonsProps) {
   const { token } = useAuth();
-  const [votes, setVotes] = useState(initialVotes);
+  const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: (type: "upvote" | "downvote") => voteOnReview(reviewId, type, token as string),
-    onSuccess: (result) => {
-      setVotes((current) => applyVoteResult(current, result));
-    },
+    mutationFn: async (type: VoteType) => voteOnReview(reviewId, type, requireToken(token)),
+    onSuccess: ({ type }) =>
+      updateCachedVotes(queryClient, reviewId, (current) => applyVoteResult(current, type)),
   });
 
   if (!canVote) {
     return (
       <div className="flex items-center gap-3 text-sm text-muted-foreground">
-        <span className="flex items-center gap-1">
-          <ThumbsUp size={14} /> {votes.upvotes}
-        </span>
-        <span className="flex items-center gap-1">
-          <ThumbsDown size={14} /> {votes.downvotes}
-        </span>
+        {VOTE_OPTIONS.map(({ type, countKey, countLabel, Icon }) => (
+          <span key={type} className="flex items-center gap-1">
+            <Icon size={14} aria-hidden /> <span className="sr-only">{countLabel}:</span> {votes[countKey]}
+          </span>
+        ))}
       </div>
     );
   }
 
   return (
-    <div className="flex items-center gap-3 text-sm">
-      <button
-        type="button"
-        disabled={mutation.isPending}
-        onClick={() => mutation.mutate("upvote")}
-        className={cn(
-          "flex items-center gap-1 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
-          votes.myVote === "upvote" && "font-medium text-primary hover:text-primary"
-        )}
-        aria-pressed={votes.myVote === "upvote"}
-        aria-label="Votar a favor"
-      >
-        <ThumbsUp size={14} /> {votes.upvotes}
-      </button>
-      <button
-        type="button"
-        disabled={mutation.isPending}
-        onClick={() => mutation.mutate("downvote")}
-        className={cn(
-          "flex items-center gap-1 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
-          votes.myVote === "downvote" && "font-medium text-destructive hover:text-destructive"
-        )}
-        aria-pressed={votes.myVote === "downvote"}
-        aria-label="Votar contra"
-      >
-        <ThumbsDown size={14} /> {votes.downvotes}
-      </button>
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-3 text-sm">
+        {VOTE_OPTIONS.map(({ type, countKey, label, Icon, activeClass }) => (
+          <button
+            key={type}
+            type="button"
+            disabled={mutation.isPending}
+            onClick={() => mutation.mutate(type)}
+            className={cn(
+              "flex items-center gap-1 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+              votes.myVote === type && ["font-medium", activeClass]
+            )}
+            aria-pressed={votes.myVote === type}
+            aria-label={`${label} (${votes[countKey]})`}
+          >
+            <Icon size={14} aria-hidden /> {votes[countKey]}
+          </button>
+        ))}
+      </div>
+      {mutation.isError && (
+        <FormError message={getErrorMessage(mutation.error, "Não foi possível registrar seu voto.")} />
+      )}
     </div>
   );
 }

@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 
 export default function GlobalError({
   error,
-  reset,
+  retry,
 }: {
-  error: Error & { digest?: string };
-  reset: () => void;
+  error: unknown;
+  retry: () => void; // refaz a busca dos dados, diferente de só renderizar de novo
 }) {
   useEffect(() => {
     console.error(error);
@@ -20,7 +20,7 @@ export default function GlobalError({
       <p className="max-w-md text-muted-foreground">
         Não conseguimos carregar esta página. Tente de novo em alguns instantes.
       </p>
-      <Button onClick={reset}>Tentar de novo</Button>
+      <Button onClick={() => retry()}>Tentar de novo</Button>
     </main>
   );
 }

@@ -1,26 +1,15 @@
 import { FastifyReply, FastifyRequest } from "fastify";
-import { PrismaReviewsRepository } from "../../database/prisma/repositories/prisma-reviews-repository.js";
-import { PrismaVotesRepository } from "../../database/prisma/repositories/prisma-votes-repository.js";
-import { GetMovieReviewsUseCase } from "../../../domain/use-cases/get-movie-reviews.js";
+import { getMovieReviewsSchema, GetMovieReviewsUseCase } from "../../../domain/use-cases/get-movie-reviews.js";
 
 export class GetMovieReviewsController {
-  async handle(request: FastifyRequest, reply: FastifyReply) {
-    const { tmdbId } = request.params as any;
-    const { mediaType, page, perPage } = request.query as any;
-    const requesterId = (request as any).user?.id;
+  constructor(private getMovieReviews: GetMovieReviewsUseCase) {}
 
-    const reviewsRepository = new PrismaReviewsRepository();
-    const votesRepository = new PrismaVotesRepository();
-    const getMovieReviewsUseCase = new GetMovieReviewsUseCase(reviewsRepository, votesRepository);
+  handle = async (request: FastifyRequest, reply: FastifyReply) => {
+    const { tmdbId } = getMovieReviewsSchema.pick({ tmdbId: true }).parse(request.params);
+    const query = getMovieReviewsSchema.omit({ tmdbId: true, requesterId: true }).parse(request.query);
 
-    const { reviews } = await getMovieReviewsUseCase.execute({
-      tmdbId,
-      mediaType,
-      page,
-      perPage,
-      requesterId,
-    });
+    const { reviews } = await this.getMovieReviews.execute({ ...query, tmdbId, requesterId: request.user?.id });
 
     return reply.status(200).send({ reviews });
-  }
+  };
 }

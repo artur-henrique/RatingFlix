@@ -13,6 +13,7 @@ export class InMemoryUserBadgesRepository implements UserBadgesRepository {
   constructor(private badgesRepository: InMemoryBadgesRepository) {}
 
   async create(userId: string, badgeId: string): Promise<void> {
+    if (this.items.some((item) => item.userId === userId && item.badgeId === badgeId)) return;
     this.items.push({ userId, badgeId });
   }
 
@@ -21,6 +22,12 @@ export class InMemoryUserBadgesRepository implements UserBadgesRepository {
     if (index >= 0) {
       this.items.splice(index, 1);
     }
+  }
+
+  async findUserIdsByBadgeNames(names: string[]): Promise<string[]> {
+    const badgeIds = this.badgesRepository.items.filter(({ name }) => names.includes(name)).map(({ id }) => id);
+    const holders = this.items.filter(({ badgeId }) => badgeIds.includes(badgeId));
+    return [...new Set(holders.map(({ userId }) => userId))];
   }
 
   async findManyByUserId(userId: string): Promise<Badge[]> {

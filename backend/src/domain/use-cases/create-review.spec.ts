@@ -8,6 +8,7 @@ import { InMemoryBadgesRepository } from "../../test/repositories/in-memory-badg
 import { InMemoryUserBadgesRepository } from "../../test/repositories/in-memory-user-badges-repository.js";
 import { ReviewAlreadyExistsError } from "../errors/review-already-exists-error.js";
 import { MockMovieService } from "../../test/services/mock-movie-service.js";
+import { SilentLogger } from "../../test/services/silent-logger.js";
 import { MovieService, MovieDetails } from "../services/movie-service.js";
 
 let reviewsRepository: InMemoryReviewsRepository;
@@ -24,10 +25,11 @@ describe("Create Review Use Case", () => {
       reviewsRepository,
       votesRepository,
       badgesRepository,
-      userBadgesRepository
+      userBadgesRepository,
+      new SilentLogger()
     );
     movieService = new MockMovieService();
-    sut = new CreateReviewUseCase(reviewsRepository, recalculateUserGamificationUseCase, movieService);
+    sut = new CreateReviewUseCase(reviewsRepository, recalculateUserGamificationUseCase, movieService, new SilentLogger());
   });
 
   it("should be able to create a new movie review", async () => {
@@ -54,7 +56,7 @@ describe("Create Review Use Case", () => {
 
     const { review } = await sut.execute({
       userId,
-      tmdbId: "non-existent-id",
+      tmdbId: "999999999",
       mediaType: "movie",
       rating: 3,
       content: "Não encontrei esse filme no TMDB.",
@@ -78,9 +80,11 @@ describe("Create Review Use Case", () => {
         reviewsRepository,
         new InMemoryVotesRepository(reviewsRepository),
         new InMemoryBadgesRepository(),
-        new InMemoryUserBadgesRepository(new InMemoryBadgesRepository())
+        new InMemoryUserBadgesRepository(new InMemoryBadgesRepository()),
+        new SilentLogger()
       ),
-      failingMovieService
+      failingMovieService,
+      new SilentLogger()
     );
 
     const { review } = await sut.execute({
@@ -116,6 +120,13 @@ describe("Create Review Use Case", () => {
         content: "Second review try.",
       })
     ).rejects.toBeInstanceOf(ReviewAlreadyExistsError);
+  });
+
+  it("should reject a fractional rating", async () => {
+    await expect(
+      sut.execute({ userId: randomUUID(), tmdbId: "550", mediaType: "movie", rating: 4.5 })
+    ).rejects.toThrow();
+    expect(reviewsRepository.items).toHaveLength(0);
   });
 
   it("should validate rating range limits (1-5)", async () => {

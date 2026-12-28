@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { MovieService, SearchMovieResult } from "../services/movie-service.js";
 
-const searchMoviesSchema = z.object({
+export const searchMoviesSchema = z.object({
   query: z.string().min(1, "Query is required"),
 });
 

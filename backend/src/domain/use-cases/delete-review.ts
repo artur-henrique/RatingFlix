@@ -4,7 +4,7 @@ import { RecalculateUserGamificationUseCase } from "./recalculate-user-gamificat
 import { ReviewNotFoundError } from "../errors/review-not-found-error.js";
 import { NotReviewOwnerError } from "../errors/not-review-owner-error.js";
 
-const deleteReviewSchema = z.object({
+export const deleteReviewSchema = z.object({
   reviewId: z.string().uuid("Invalid review ID format"),
   userId: z.string().uuid("Invalid user ID format"),
 });
@@ -31,6 +31,6 @@ export class DeleteReviewUseCase {
 
     await this.reviewsRepository.delete(data.reviewId);
 
-    await this.recalculateUserGamificationUseCase.execute({ userId: data.userId });
+    await this.recalculateUserGamificationUseCase.refresh(data.userId);
   }
 }

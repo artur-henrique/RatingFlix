@@ -1,4 +1,4 @@
-const TOKEN_KEY = "ratingflix:token";
+export const TOKEN_KEY = "ratingflix:token";
 
 type Listener = () => void;
 const listeners = new Set<Listener>();

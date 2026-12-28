@@ -4,7 +4,7 @@ import { ReviewsRepository, ReviewWithAuthorAndVotes } from "../repositories/rev
 import { VotesRepository } from "../repositories/votes-repository.js";
 import { Paginated } from "../repositories/pagination.js";
 
-const getUserFeedSchema = z.object({
+export const getUserFeedSchema = z.object({
   userId: z.string().uuid("Invalid user ID format"),
   page: z.coerce.number().int().min(1).default(1),
   perPage: z.coerce.number().int().min(1).max(50).default(10),

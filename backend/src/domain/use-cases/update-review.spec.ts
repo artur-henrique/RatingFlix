@@ -45,6 +45,16 @@ describe("Update Review Use Case", () => {
     ).rejects.toBeInstanceOf(NotReviewOwnerError);
   });
 
+  it("should reject a fractional rating", async () => {
+    const userId = randomUUID();
+    const review = await reviewsRepository.create(
+      new Review({ userId, tmdbId: "550", mediaType: "movie", rating: 3 })
+    );
+
+    await expect(sut.execute({ reviewId: review.id, userId, rating: 4.5 })).rejects.toThrow();
+    expect(review.rating).toBe(3);
+  });
+
   it("should throw when the review does not exist", async () => {
     await expect(
       sut.execute({ reviewId: randomUUID(), userId: randomUUID(), rating: 5, content: null })

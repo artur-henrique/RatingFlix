@@ -1,31 +1,23 @@
-import Image from "next/image";
 import Link from "next/link";
+import { Poster } from "@/components/shared/poster";
 import { StarRating } from "@/components/shared/star-rating";
-import type { MovieDetails } from "@/features/catalog/types";
-import type { ProfileReview } from "./types";
+import type { Review } from "@/features/reviews/types";
 
 interface ProfileReviewItemProps {
-  review: ProfileReview;
-  movie: MovieDetails | null;
+  review: Review;
 }
 
-export function ProfileReviewItem({ review, movie }: ProfileReviewItemProps) {
+export function ProfileReviewItem({ review }: ProfileReviewItemProps) {
+  const title = review.movieTitle ?? "Título indisponível";
+
   return (
     <Link
       href={`/movies/${review.mediaType}/${review.tmdbId}`}
       className="flex gap-4 rounded-lg border p-4 hover:bg-muted/50"
     >
-      <div className="relative aspect-2/3 w-16 shrink-0 overflow-hidden rounded bg-muted">
-        {movie?.posterPath ? (
-          <Image src={movie.posterPath} alt={movie.title} fill sizes="64px" className="object-cover" />
-        ) : (
-          <div className="flex h-full items-center justify-center p-1 text-center text-[10px] text-muted-foreground">
-            Sem imagem
-          </div>
-        )}
-      </div>
+      <Poster src={review.moviePosterPath} title={title} sizes="64px" className="w-16 shrink-0 text-[10px]" />
       <div className="flex flex-col gap-1">
-        <p className="font-medium">{movie?.title ?? "Título indisponível"}</p>
+        <p className="font-medium">{title}</p>
         <StarRating value={review.rating} size={16} />
         {review.content && (
           <p className="line-clamp-2 text-sm text-muted-foreground">{review.content}</p>

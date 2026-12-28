@@ -7,10 +7,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Link from "next/link";
 import { useAuth } from "@/features/auth/auth-context";
-import { ApiError } from "@/lib/api-client";
+import { getErrorMessage } from "@/lib/error-messages";
+import { FormError } from "@/components/shared/form-error";
+import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Card,
   CardHeader,
@@ -43,7 +43,7 @@ export default function LoginPage() {
       await login(values);
       router.push("/dashboard");
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : "Não foi possível entrar. Tente novamente.");
+      setFormError(getErrorMessage(err, "Não foi possível entrar. Tente novamente."));
     }
   }
 
@@ -59,19 +59,9 @@ export default function LoginPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="email">E-mail</Label>
-              <Input id="email" type="email" {...register("email")} />
-              {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="password">Senha</Label>
-              <Input id="password" type="password" {...register("password")} />
-              {errors.password && (
-                <p className="text-sm text-destructive">{errors.password.message}</p>
-              )}
-            </div>
-            {formError && <p className="text-sm text-destructive">{formError}</p>}
+            <FormField id="email" label="E-mail" type="email" error={errors.email?.message} {...register("email")} />
+            <FormField id="password" label="Senha" type="password" error={errors.password?.message} {...register("password")} />
+            <FormError message={formError} />
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Entrando..." : "Entrar"}
             </Button>

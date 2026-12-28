@@ -44,12 +44,12 @@ describe("LoginPage", () => {
     expect(window.localStorage.getItem("ratingflix:token")).toBe("jwt-token");
   });
 
-  it("mostra a mensagem de erro do backend em credenciais inválidas", async () => {
+  it("mostra o erro em português quando as credenciais são inválidas", async () => {
     const user = userEvent.setup();
     const fetchMock = vi
       .fn()
       .mockResolvedValue(
-        new Response(JSON.stringify({ message: "Invalid credentials." }), { status: 400 })
+        new Response(JSON.stringify({ message: "Invalid email or password.", code: "INVALID_CREDENTIALS" }), { status: 400 })
       );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -63,7 +63,7 @@ describe("LoginPage", () => {
     await user.type(screen.getByLabelText("Senha"), "wrong-password");
     await user.click(screen.getByRole("button", { name: "Entrar" }));
 
-    expect(await screen.findByText("Invalid credentials.")).toBeInTheDocument();
+    expect(await screen.findByText("E-mail ou senha incorretos.")).toBeInTheDocument();
     expect(pushMock).not.toHaveBeenCalled();
   });
 });

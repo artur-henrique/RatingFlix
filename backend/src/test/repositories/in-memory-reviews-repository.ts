@@ -1,7 +1,10 @@
+import { ReviewAlreadyExistsError } from "../../domain/errors/review-already-exists-error.js";
+import { ReviewNotFoundError } from "../../domain/errors/review-not-found-error.js";
 import { Review } from "../../domain/entities/review.js";
 import { ReviewsRepository, ReviewWithAuthor } from "../../domain/repositories/reviews-repository.js";
 import { Paginated, PaginationParams } from "../../domain/repositories/pagination.js";
 import { InMemoryUsersRepository } from "./in-memory-users-repository.js";
+import { MediaType } from "../../domain/value-objects.js";
 
 export class InMemoryReviewsRepository implements ReviewsRepository {
   public items: Review[] = [];
@@ -9,15 +12,19 @@ export class InMemoryReviewsRepository implements ReviewsRepository {
   constructor(private usersRepository?: InMemoryUsersRepository) {}
 
   async create(review: Review): Promise<Review> {
+    if (await this.findByUserAndMedia(review.userId, review.tmdbId, review.mediaType)) {
+      throw new ReviewAlreadyExistsError();
+    }
     this.items.push(review);
     return review;
   }
 
   async save(review: Review): Promise<Review> {
     const index = this.items.findIndex((item) => item.id === review.id);
-    if (index >= 0) {
-      this.items[index] = review;
+    if (index < 0) {
+      throw new ReviewNotFoundError();
     }
+    this.items[index] = review;
     return review;
   }
 
@@ -33,24 +40,25 @@ export class InMemoryReviewsRepository implements ReviewsRepository {
     return review ?? null;
   }
 
-  async findByUserAndMedia(userId: string, tmdbId: string, mediaType: "movie" | "tv"): Promise<Review | null> {
+  async findByUserAndMedia(userId: string, tmdbId: string, mediaType: MediaType): Promise<Review | null> {
     const review = this.items.find(
       (item) => item.userId === userId && item.tmdbId === tmdbId && item.mediaType === mediaType
     );
     return review ?? null;
   }
 
-  async findManyByMovie(tmdbId: string, mediaType: "movie" | "tv"): Promise<Review[]> {
-    return this.items.filter((item) => item.tmdbId === tmdbId && item.mediaType === mediaType);
+  async countByUserId(userId: string, since = new Date(0)): Promise<number> {
+    return this.items.filter((item) => item.userId === userId && item.createdAt >= since).length;
   }
 
-  async findManyByUserId(userId: string): Promise<Review[]> {
-    return this.items.filter((item) => item.userId === userId);
+  async findAuthorIds(limit: number, after = ""): Promise<string[]> {
+    const authorIds = [...new Set(this.items.map((item) => item.userId))].sort();
+    return authorIds.filter((id) => id > after).slice(0, limit);
   }
 
   async findManyByMoviePaginated(
     tmdbId: string,
-    mediaType: "movie" | "tv",
+    mediaType: MediaType,
     { page, perPage }: PaginationParams
   ): Promise<Paginated<ReviewWithAuthor>> {
     const matching = this.items.filter((item) => item.tmdbId === tmdbId && item.mediaType === mediaType);

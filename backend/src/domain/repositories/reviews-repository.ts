@@ -1,6 +1,7 @@
 import { Review } from "../entities/review.js";
 import { Paginated, PaginationParams } from "./pagination.js";
 import { ReviewVoteSummary } from "./votes-repository.js";
+import { MediaType } from "../value-objects.js";
 
 export interface ReviewAuthor {
   id: string;
@@ -11,7 +12,7 @@ export interface ReviewAuthor {
 export interface ReviewWithAuthor {
   id: string;
   tmdbId: string;
-  mediaType: "movie" | "tv";
+  mediaType: MediaType;
   rating: number;
   content: string | null;
   movieTitle: string | null;
@@ -33,12 +34,13 @@ export interface ReviewsRepository {
   save(review: Review): Promise<Review>;
   delete(id: string): Promise<void>;
   findById(id: string): Promise<Review | null>;
-  findByUserAndMedia(userId: string, tmdbId: string, mediaType: "movie" | "tv"): Promise<Review | null>;
-  findManyByMovie(tmdbId: string, mediaType: "movie" | "tv"): Promise<Review[]>;
-  findManyByUserId(userId: string): Promise<Review[]>;
+  findByUserAndMedia(userId: string, tmdbId: string, mediaType: MediaType): Promise<Review | null>;
+  countByUserId(userId: string, since?: Date): Promise<number>;
+  // Autores em ordem estável, para percorrer todos em lotes.
+  findAuthorIds(limit: number, after?: string): Promise<string[]>;
   findManyByMoviePaginated(
     tmdbId: string,
-    mediaType: "movie" | "tv",
+    mediaType: MediaType,
     params: PaginationParams
   ): Promise<Paginated<ReviewWithAuthor>>;
   findManyByUserIdPaginated(userId: string, params: PaginationParams): Promise<Paginated<Review>>;

@@ -1,3 +1,5 @@
+import { MediaType } from "../value-objects.js";
+
 export interface MovieDetails {
   id: string;
   title: string;
@@ -13,10 +15,10 @@ export interface SearchMovieResult {
   title: string;
   posterPath: string | null;
   releaseDate: string;
-  mediaType: "movie" | "tv";
+  mediaType: MediaType;
 }
 
 export interface MovieService {
   searchMovies(query: string): Promise<SearchMovieResult[]>;
-  getMovieDetails(id: string, mediaType: "movie" | "tv"): Promise<MovieDetails | null>;
+  getMovieDetails(id: string, mediaType: MediaType): Promise<MovieDetails | null>;
 }

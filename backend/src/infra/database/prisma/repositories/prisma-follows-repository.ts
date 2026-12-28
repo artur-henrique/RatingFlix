@@ -3,15 +3,11 @@ import { FollowsRepository } from "../../../../domain/repositories/follows-repos
 
 export class PrismaFollowsRepository implements FollowsRepository {
   async follow(followerId: string, followingId: string): Promise<void> {
-    await prisma.follow.create({
-      data: { followerId, followingId },
-    });
+    await prisma.follow.createMany({ data: [{ followerId, followingId }], skipDuplicates: true });
   }
 
   async unfollow(followerId: string, followingId: string): Promise<void> {
-    await prisma.follow.delete({
-      where: { followerId_followingId: { followerId, followingId } },
-    });
+    await prisma.follow.deleteMany({ where: { followerId, followingId } });
   }
 
   async isFollowing(followerId: string, followingId: string): Promise<boolean> {

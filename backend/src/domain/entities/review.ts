@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { MediaType } from "../value-objects.js";
 
 export interface ReviewProps {
   id?: string;
   userId: string;
   tmdbId: string;
-  mediaType: "movie" | "tv";
+  mediaType: MediaType;
   rating: number; // 1 to 5
   content?: string | null;
   // Snapshot do filme/série, resolvido uma vez na criação da review.
@@ -14,13 +15,17 @@ export interface ReviewProps {
   updatedAt?: Date;
 }
 
+function assertValidRating(rating: number): void {
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new Error(`Rating must be a whole number between 1 and 5, received ${rating}.`);
+  }
+}
+
 export class Review {
   private props: Required<ReviewProps>;
 
   constructor(props: ReviewProps) {
-    if (props.rating < 1 || props.rating > 5) {
-      throw new Error("Rating must be between 1 and 5.");
-    }
+    assertValidRating(props.rating);
 
     this.props = {
       id: props.id ?? randomUUID(),
@@ -77,9 +82,7 @@ export class Review {
   }
 
   updateRatingAndContent(rating: number, content?: string | null) {
-    if (rating < 1 || rating > 5) {
-      throw new Error("Rating must be between 1 and 5.");
-    }
+    assertValidRating(rating);
     this.props.rating = rating;
     this.props.content = content ?? null;
     this.props.updatedAt = new Date();

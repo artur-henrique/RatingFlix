@@ -1,21 +1,16 @@
 import { FastifyReply, FastifyRequest } from "fastify";
-import { PrismaFollowsRepository } from "../../database/prisma/repositories/prisma-follows-repository.js";
-import { PrismaReviewsRepository } from "../../database/prisma/repositories/prisma-reviews-repository.js";
-import { PrismaVotesRepository } from "../../database/prisma/repositories/prisma-votes-repository.js";
-import { GetUserFeedUseCase } from "../../../domain/use-cases/get-user-feed.js";
+import { getUserFeedSchema, GetUserFeedUseCase } from "../../../domain/use-cases/get-user-feed.js";
+import { getAuthenticatedUser } from "../authenticated-user.js";
 
 export class GetUserFeedController {
-  async handle(request: FastifyRequest, reply: FastifyReply) {
-    const { id: userId } = (request as any).user;
-    const { page, perPage } = request.query as any;
+  constructor(private getUserFeed: GetUserFeedUseCase) {}
 
-    const followsRepository = new PrismaFollowsRepository();
-    const reviewsRepository = new PrismaReviewsRepository();
-    const votesRepository = new PrismaVotesRepository();
-    const getUserFeedUseCase = new GetUserFeedUseCase(followsRepository, reviewsRepository, votesRepository);
+  handle = async (request: FastifyRequest, reply: FastifyReply) => {
+    const { id: userId } = getAuthenticatedUser(request);
+    const pagination = getUserFeedSchema.omit({ userId: true }).parse(request.query);
 
-    const { reviews } = await getUserFeedUseCase.execute({ userId, page, perPage });
+    const { reviews } = await this.getUserFeed.execute({ ...pagination, userId });
 
     return reply.status(200).send({ reviews });
-  }
+  };
 }

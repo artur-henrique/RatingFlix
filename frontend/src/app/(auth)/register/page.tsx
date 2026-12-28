@@ -7,10 +7,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Link from "next/link";
 import { useAuth } from "@/features/auth/auth-context";
-import { ApiError } from "@/lib/api-client";
+import { getErrorMessage } from "@/lib/error-messages";
+import { FormError } from "@/components/shared/form-error";
+import { FormField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Card,
   CardHeader,
@@ -28,7 +28,10 @@ const registerSchema = z.object({
     .max(50, "Use no máximo 50 caracteres.")
     .regex(/^[a-zA-Z0-9_]+$/, "Use apenas letras, números e underscore."),
   email: z.string().email("Informe um e-mail válido."),
-  password: z.string().min(6, "Use pelo menos 6 caracteres."),
+  password: z
+    .string()
+    .min(6, "Use pelo menos 6 caracteres.")
+    .refine((password) => new TextEncoder().encode(password).length <= 72, "Use uma senha mais curta."),
 });
 
 type RegisterFormValues = z.infer<typeof registerSchema>;
@@ -50,9 +53,7 @@ export default function RegisterPage() {
       await registerAccount(values);
       router.push("/dashboard");
     } catch (err) {
-      setFormError(
-        err instanceof ApiError ? err.message : "Não foi possível criar sua conta. Tente novamente."
-      );
+      setFormError(getErrorMessage(err, "Não foi possível criar sua conta. Tente novamente."));
     }
   }
 
@@ -66,26 +67,10 @@ export default function RegisterPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="username">Usuário</Label>
-              <Input id="username" {...register("username")} />
-              {errors.username && (
-                <p className="text-sm text-destructive">{errors.username.message}</p>
-              )}
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="email">E-mail</Label>
-              <Input id="email" type="email" {...register("email")} />
-              {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="password">Senha</Label>
-              <Input id="password" type="password" {...register("password")} />
-              {errors.password && (
-                <p className="text-sm text-destructive">{errors.password.message}</p>
-              )}
-            </div>
-            {formError && <p className="text-sm text-destructive">{formError}</p>}
+            <FormField id="username" label="Usuário" error={errors.username?.message} {...register("username")} />
+            <FormField id="email" label="E-mail" type="email" error={errors.email?.message} {...register("email")} />
+            <FormField id="password" label="Senha" type="password" error={errors.password?.message} {...register("password")} />
+            <FormError message={formError} />
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Criando..." : "Criar conta"}
             </Button>

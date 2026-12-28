@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from "react";
 import { login as loginRequest, registerUser as registerRequest } from "./api";
-import { decodeJwtPayload } from "./jwt";
+import { decodeJwtPayload, isExpired } from "./jwt";
 import {
   clearStoredToken,
   getServerToken,
@@ -28,7 +28,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 function userFromToken(token: string | null): AuthUser | null {
   if (!token) return null;
   const payload = decodeJwtPayload(token);
-  return payload ? { id: payload.sub, username: payload.username } : null;
+  return payload && !isExpired(payload) ? { id: payload.sub, username: payload.username } : null;
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -66,7 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, token: token ?? null, status, login, register, logout }),
+    () => ({ user, token: user ? (token ?? null) : null, status, login, register, logout }),
     [user, token, status, login, register, logout]
   );
 

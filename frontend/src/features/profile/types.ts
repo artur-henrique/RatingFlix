@@ -1,4 +1,4 @@
-import type { MediaType } from "@/features/catalog/types";
+import type { Review } from "@/features/reviews/types";
 import type { Paginated } from "@/lib/types";
 
 export interface Badge {
@@ -6,17 +6,6 @@ export interface Badge {
   name: string;
   description: string;
   iconUrl: string;
-}
-
-export interface ProfileReview {
-  id: string;
-  userId: string;
-  tmdbId: string;
-  mediaType: MediaType;
-  rating: number;
-  content: string | null;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface Profile {
@@ -33,5 +22,5 @@ export interface Profile {
 
 export interface ProfileResponse {
   profile: Profile;
-  reviews: Paginated<ProfileReview>;
+  reviews: Paginated<Review>;
 }

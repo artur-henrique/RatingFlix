@@ -9,6 +9,7 @@ export class InMemoryFollowsRepository implements FollowsRepository {
   public items: FollowItem[] = [];
 
   async follow(followerId: string, followingId: string): Promise<void> {
+    if (await this.isFollowing(followerId, followingId)) return;
     this.items.push({ followerId, followingId });
   }
 

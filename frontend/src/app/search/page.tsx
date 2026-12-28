@@ -1,15 +1,16 @@
 import { searchMovies } from "@/features/catalog/api";
+import { getFirst, type SearchParam } from "@/lib/search-params";
 import { MovieCard } from "@/components/shared/movie-card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 interface SearchPageProps {
-  searchParams: Promise<{ query?: string }>;
+  searchParams: Promise<{ query?: SearchParam }>;
 }
 
 export default async function SearchPage({ searchParams }: SearchPageProps) {
   const { query } = await searchParams;
-  const trimmedQuery = query?.trim() ?? "";
+  const trimmedQuery = getFirst(query)?.trim() ?? "";
 
   const results = trimmedQuery ? (await searchMovies(trimmedQuery)).movies : [];
 

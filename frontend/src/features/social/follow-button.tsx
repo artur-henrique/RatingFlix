@@ -1,9 +1,13 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "@/features/auth/auth-context";
-import { getUserProfile } from "@/features/profile/api";
+import { FormError } from "@/components/shared/form-error";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/features/auth/auth-context";
+import { requireToken } from "@/features/auth/require-token";
+import { getUserProfile } from "@/features/profile/api";
+import { ApiError } from "@/lib/api-client";
+import { getErrorMessage } from "@/lib/error-messages";
 import { toggleFollow } from "./api";
 
 interface FollowButtonProps {
@@ -16,7 +20,7 @@ export function FollowButton({ profileUserId, profileUsername }: FollowButtonPro
   const queryClient = useQueryClient();
 
   const isOwnProfile = user?.id === profileUserId;
-  const followQueryKey = ["profile-follow-status", profileUsername] as const;
+  const followQueryKey = ["profile-follow-status", user?.id, profileUsername] as const;
 
   // A página de perfil é um Server Component (ADR-003) e o token só existe
   // no localStorage do navegador (ADR-002) — o SSR nunca sabe quem está
@@ -26,13 +30,20 @@ export function FollowButton({ profileUserId, profileUsername }: FollowButtonPro
   // próprio dono do perfil).
   const followQuery = useQuery({
     queryKey: followQueryKey,
-    queryFn: () =>
-      getUserProfile(profileUsername, 1, token).then((response) => response.profile.isFollowing),
+    queryFn: async () => {
+      const { profile } = await getUserProfile(profileUsername, 1, token);
+      // Numa rota pública, o backend trata um token recusado como visitante e
+      // responde sem dizer se ele segue: é o mesmo que um 401.
+      if (profile.isFollowing === null) {
+        throw new ApiError(401, "Sessão recusada.", { code: "UNAUTHORIZED" });
+      }
+      return profile.isFollowing;
+    },
     enabled: status === "authenticated" && !isOwnProfile,
   });
 
   const mutation = useMutation({
-    mutationFn: () => toggleFollow(profileUserId, token as string),
+    mutationFn: async () => toggleFollow(profileUserId, requireToken(token)),
     onSuccess: (result) => {
       queryClient.setQueryData(followQueryKey, result.following);
     },
@@ -42,15 +53,31 @@ export function FollowButton({ profileUserId, profileUsername }: FollowButtonPro
     return null;
   }
 
-  const isFollowing = followQuery.data ?? false;
+  // A ação alterna o estado: sem saber qual é o atual, um clique em "Seguir"
+  // poderia deixar de seguir.
+  if (followQuery.isError) {
+    return (
+      <Button variant="outline" onClick={() => followQuery.refetch()}>
+        Recarregar
+      </Button>
+    );
+  }
+
+  const isFollowing = followQuery.data;
+  const isUnknown = isFollowing === undefined;
 
   return (
-    <Button
-      variant={isFollowing ? "outline" : "default"}
-      disabled={followQuery.isLoading || mutation.isPending}
-      onClick={() => mutation.mutate()}
-    >
-      {isFollowing ? "Deixar de seguir" : "Seguir"}
-    </Button>
+    <div className="flex flex-col items-end gap-1">
+      <Button
+        variant={isFollowing ? "outline" : "default"}
+        disabled={isUnknown || mutation.isPending}
+        onClick={() => mutation.mutate()}
+      >
+        {isFollowing ? "Deixar de seguir" : "Seguir"}
+      </Button>
+      {mutation.isError && (
+        <FormError message={getErrorMessage(mutation.error, "Não foi possível concluir. Tente de novo.")} />
+      )}
+    </div>
   );
 }
