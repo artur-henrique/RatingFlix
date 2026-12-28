@@ -114,6 +114,29 @@ describe("HTTP API", () => {
     });
   });
 
+  describe("my review", () => {
+    const url = "/movies/550/reviews/me?mediaType=movie";
+
+    it("should return only the review of who is asking", async () => {
+      const { app, signIn } = makeTestApp();
+      const author = await signIn("artur");
+      const other = await signIn("maria");
+      await app.inject({ method: "POST", url: "/reviews", headers: author.headers, payload: review });
+
+      const asAuthor = await app.inject({ url, headers: author.headers });
+      const asOther = await app.inject({ url, headers: other.headers });
+
+      expect(asAuthor.json().review).toMatchObject({ userId: author.user.id, rating: 5 });
+      expect(asOther.json()).toStrictEqual({ review: null });
+    });
+
+    it("should require authentication", async () => {
+      const { app } = makeTestApp();
+
+      expect((await app.inject(url)).statusCode).toBe(401);
+    });
+  });
+
   describe("rate limit", () => {
     it("should block repeated sign-in attempts", async () => {
       const { app } = makeTestApp();

@@ -15,6 +15,7 @@ import { DeleteReviewUseCase } from "./domain/use-cases/delete-review.js";
 import { FollowUserUseCase } from "./domain/use-cases/follow-user.js";
 import { GetMovieDetailsUseCase } from "./domain/use-cases/get-movie-details.js";
 import { GetMovieReviewsUseCase } from "./domain/use-cases/get-movie-reviews.js";
+import { GetMyReviewUseCase } from "./domain/use-cases/get-my-review.js";
 import { GetUserFeedUseCase } from "./domain/use-cases/get-user-feed.js";
 import { GetUserProfileUseCase } from "./domain/use-cases/get-user-profile.js";
 import { RecalculateUserGamificationUseCase } from "./domain/use-cases/recalculate-user-gamification.js";
@@ -85,6 +86,7 @@ export function makeUseCases(deps: Dependencies) {
     deleteReview: new DeleteReviewUseCase(deps.reviewsRepository, recalculateUserGamification),
     voteOnReview: new VoteOnReviewUseCase(deps.votesRepository, deps.reviewsRepository, recalculateUserGamification),
     getMovieReviews: new GetMovieReviewsUseCase(deps.reviewsRepository, deps.votesRepository),
+    getMyReview: new GetMyReviewUseCase(deps.reviewsRepository),
     getUserFeed: new GetUserFeedUseCase(deps.followsRepository, deps.reviewsRepository, deps.votesRepository),
     getUserProfile: new GetUserProfileUseCase(
       deps.usersRepository,

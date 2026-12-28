@@ -6,6 +6,7 @@ import { DeleteReviewController } from "./controllers/delete-review-controller.j
 import { FollowUserController } from "./controllers/follow-user-controller.js";
 import { GetMovieDetailsController } from "./controllers/get-movie-details-controller.js";
 import { GetMovieReviewsController } from "./controllers/get-movie-reviews-controller.js";
+import { GetMyReviewController } from "./controllers/get-my-review-controller.js";
 import { GetUserFeedController } from "./controllers/get-user-feed-controller.js";
 import { GetUserProfileController } from "./controllers/get-user-profile-controller.js";
 import { RegisterReviewController } from "./controllers/register-review-controller.js";
@@ -50,5 +51,6 @@ export async function appRoutes(app: FastifyInstance, { useCases, tokenService }
   app.delete("/reviews/:reviewId", requiredAuth, new DeleteReviewController(useCases.deleteReview).handle);
   app.post("/reviews/:reviewId/votes", requiredAuth, new VoteOnReviewController(useCases.voteOnReview).handle);
   app.post("/profiles/:userId/follow", requiredAuth, new FollowUserController(useCases.followUser).handle);
+  app.get("/movies/:tmdbId/reviews/me", requiredAuth, new GetMyReviewController(useCases.getMyReview).handle);
   app.get("/feed", requiredAuth, new GetUserFeedController(useCases.getUserFeed).handle);
 }
