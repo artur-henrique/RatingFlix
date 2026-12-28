@@ -9,15 +9,19 @@ import { InMemoryUserBadgesRepository } from "../../test/repositories/in-memory-
 import { Review } from "../entities/review.js";
 import { Vote } from "../entities/vote.js";
 import { Badge } from "../entities/badge.js";
+import { NOW } from "../../test/services/fixed-clock.js";
 
 let reviewsRepository: InMemoryReviewsRepository;
 let votesRepository: InMemoryVotesRepository;
 let badgesRepository: InMemoryBadgesRepository;
 let userBadgesRepository: InMemoryUserBadgesRepository;
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+let now: Date;
 let sut: RecalculateUserGamificationUseCase; // System Under Test
 
 describe("Recalculate User Gamification Use Case", () => {
   beforeEach(async () => {
+    now = NOW;
     reviewsRepository = new InMemoryReviewsRepository();
     votesRepository = new InMemoryVotesRepository(reviewsRepository);
     badgesRepository = new InMemoryBadgesRepository();
@@ -27,7 +31,8 @@ describe("Recalculate User Gamification Use Case", () => {
       votesRepository,
       badgesRepository,
       userBadgesRepository,
-      new SilentLogger()
+      new SilentLogger(),
+      () => now
     );
 
     // Seed system badges matching BADGE_RULES
@@ -58,6 +63,7 @@ describe("Recalculate User Gamification Use Case", () => {
         mediaType: "movie",
         rating: 5,
         content: "Love this!",
+        createdAt: NOW,
       })
     );
 
@@ -81,6 +87,7 @@ describe("Recalculate User Gamification Use Case", () => {
           tmdbId: `movie-${i}`,
           mediaType: "movie",
           rating: 4,
+          createdAt: NOW,
         })
       );
     }
@@ -98,6 +105,7 @@ describe("Recalculate User Gamification Use Case", () => {
           userId: randomUUID(),
           reviewId,
           type: "upvote",
+          createdAt: NOW,
         })
       );
     }
@@ -119,7 +127,7 @@ describe("Recalculate User Gamification Use Case", () => {
           tmdbId: `show-${i}`,
           mediaType: "tv",
           rating: 5,
-          createdAt: new Date(), // recent review
+          createdAt: NOW,
         })
       );
     }
@@ -135,6 +143,7 @@ describe("Recalculate User Gamification Use Case", () => {
           userId: randomUUID(),
           reviewId,
           type: "upvote",
+          createdAt: NOW,
         })
       );
     }
@@ -147,13 +156,7 @@ describe("Recalculate User Gamification Use Case", () => {
     expect(activeBadges.map((b) => b.name)).toContain("Morpheus");
 
     // 2. INACTIVITY SCENARIO: 31 days pass. All their reviews are now older than 30 days.
-    const fortyDaysAgo = new Date();
-    fortyDaysAgo.setDate(fortyDaysAgo.getDate() - 40);
-
-    for (const review of reviewsRepository.items) {
-      // Force change review dates in our in-memory db to simulate time passing
-      (review as any).props.createdAt = fortyDaysAgo;
-    }
+    now = new Date(NOW.getTime() + 31 * ONE_DAY_MS);
 
     // Recalculate - user no longer has any "recent" reviews (recentReviews = 0)
     // Morpheus rule: minRecentReviews: 1. They should fail Morpheus but keep Matrix!
@@ -168,16 +171,33 @@ describe("Recalculate User Gamification Use Case", () => {
   });
 
   it.each([
+    [30, true],
+    [31, false],
+  ])("should count a review as recent for 30 days (%i days later)", async (days, isRecent) => {
+    const userId = randomUUID();
+    for (let i = 0; i < 25; i++) {
+      await reviewsRepository.create(
+        new Review({ userId, tmdbId: `${i}`, mediaType: "movie", rating: 5, createdAt: NOW })
+      );
+    }
+    now = new Date(NOW.getTime() + days * ONE_DAY_MS);
+
+    const { qualifiedBadges } = await sut.execute({ userId });
+
+    expect(qualifiedBadges.includes("Morpheus")).toBe(isRecent);
+  });
+
+  it.each([
     [9, false],
     [10, true],
   ])("should require 10 upvotes for Neo (%i upvotes)", async (upvotes, qualifies) => {
     const userId = randomUUID();
     for (let i = 0; i < 40; i++) {
-      await reviewsRepository.create(new Review({ userId, tmdbId: `${i}`, mediaType: "movie", rating: 5 }));
+      await reviewsRepository.create(new Review({ userId, tmdbId: `${i}`, mediaType: "movie", rating: 5, createdAt: NOW }));
     }
     const reviewId = reviewsRepository.items[0].id;
     for (let i = 0; i < upvotes; i++) {
-      await votesRepository.save(new Vote({ userId: randomUUID(), reviewId, type: "upvote" }));
+      await votesRepository.save(new Vote({ userId: randomUUID(), reviewId, type: "upvote", createdAt: NOW }));
     }
 
     const { qualifiedBadges } = await sut.execute({ userId });

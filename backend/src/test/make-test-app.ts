@@ -32,11 +32,12 @@ export function makeTestApp(overrides: Partial<Dependencies> = {}, options: Part
     tokenService,
     passwordHasher: new BcryptPasswordHasher(MINIMUM_BCRYPT_COST),
     logger: new SilentLogger(),
+    clock: () => new Date(),
   };
 
   async function signIn(username: string) {
     const user = await usersRepository.create(
-      new User({ username, email: `${username}@example.com`, passwordHash: "hash" })
+      new User({ username, email: `${username}@example.com`, passwordHash: "hash", createdAt: new Date() })
     );
     return { user, headers: { authorization: `Bearer ${tokenService.sign(user)}` } };
   }

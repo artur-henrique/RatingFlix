@@ -6,6 +6,7 @@ import { JwtTokenService } from "../../infra/services/jwt-token-service.js";
 import { SilentLogger } from "../../test/services/silent-logger.js";
 import { User } from "../entities/user.js";
 import { InvalidCredentialsError } from "../errors/invalid-credentials-error.js";
+import { NOW } from "../../test/services/fixed-clock.js";
 
 let usersRepository: InMemoryUsersRepository;
 const passwordHasher = new BcryptPasswordHasher(4);
@@ -25,6 +26,7 @@ describe("Authenticate User Use Case", () => {
       username: "john_doe",
       email: "john@example.com",
       passwordHash,
+      createdAt: NOW,
     });
 
     await usersRepository.create(user);

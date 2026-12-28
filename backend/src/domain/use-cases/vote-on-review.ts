@@ -2,6 +2,7 @@ import { z } from "zod";
 import { Vote } from "../entities/vote.js";
 import { VotesRepository } from "../repositories/votes-repository.js";
 import { ReviewsRepository } from "../repositories/reviews-repository.js";
+import { Clock } from "../services/clock.js";
 import { RecalculateUserGamificationUseCase } from "./recalculate-user-gamification.js";
 import { ReviewNotFoundError } from "../errors/review-not-found-error.js";
 import { SelfVotingError } from "../errors/self-voting-error.js";
@@ -23,7 +24,8 @@ export class VoteOnReviewUseCase {
   constructor(
     private votesRepository: VotesRepository,
     private reviewsRepository: ReviewsRepository,
-    private recalculateUserGamificationUseCase: RecalculateUserGamificationUseCase
+    private recalculateUserGamificationUseCase: RecalculateUserGamificationUseCase,
+    private clock: Clock
   ) {}
 
   async execute(request: VoteOnReviewRequest): Promise<VoteOnReviewResponse> {
@@ -48,7 +50,7 @@ export class VoteOnReviewUseCase {
     if (isTogglingOff) {
       await this.votesRepository.delete(data.userId, data.reviewId);
     } else {
-      await this.votesRepository.save(new Vote(data));
+      await this.votesRepository.save(new Vote({ ...data, createdAt: this.clock() }));
     }
 
     // 4. The vote changes the reputation of the REVIEW OWNER, not of the voter

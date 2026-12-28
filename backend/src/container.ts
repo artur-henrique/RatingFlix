@@ -5,6 +5,7 @@ import { ReviewsRepository } from "./domain/repositories/reviews-repository.js";
 import { UserBadgesRepository } from "./domain/repositories/user-badges-repository.js";
 import { UsersRepository } from "./domain/repositories/users-repository.js";
 import { VotesRepository } from "./domain/repositories/votes-repository.js";
+import { Clock } from "./domain/services/clock.js";
 import { Logger } from "./domain/services/logger.js";
 import { MovieService } from "./domain/services/movie-service.js";
 import { PasswordHasher } from "./domain/services/password-hasher.js";
@@ -45,6 +46,7 @@ export interface Dependencies {
   tokenService: TokenService;
   passwordHasher: PasswordHasher;
   logger: Logger;
+  clock: Clock;
 }
 
 export function makeDependencies(env: Env, logger: Logger): Dependencies {
@@ -59,6 +61,7 @@ export function makeDependencies(env: Env, logger: Logger): Dependencies {
     tokenService: new JwtTokenService(env.JWT_SECRET),
     passwordHasher: new BcryptPasswordHasher(),
     logger,
+    clock: () => new Date(),
   };
 }
 
@@ -70,7 +73,8 @@ export function makeUseCases(deps: Dependencies) {
     deps.votesRepository,
     deps.badgesRepository,
     deps.userBadgesRepository,
-    deps.logger
+    deps.logger,
+    deps.clock
   );
 
   return {
@@ -79,7 +83,7 @@ export function makeUseCases(deps: Dependencies) {
       deps.userBadgesRepository,
       recalculateUserGamification
     ),
-    registerUser: new RegisterUserUseCase(deps.usersRepository, deps.passwordHasher),
+    registerUser: new RegisterUserUseCase(deps.usersRepository, deps.passwordHasher, deps.clock),
     authenticateUser: new AuthenticateUserUseCase(
       deps.usersRepository,
       deps.passwordHasher,
@@ -90,11 +94,17 @@ export function makeUseCases(deps: Dependencies) {
       deps.reviewsRepository,
       recalculateUserGamification,
       deps.movieService,
-      deps.logger
+      deps.logger,
+      deps.clock
     ),
-    updateReview: new UpdateReviewUseCase(deps.reviewsRepository),
+    updateReview: new UpdateReviewUseCase(deps.reviewsRepository, deps.clock),
     deleteReview: new DeleteReviewUseCase(deps.reviewsRepository, recalculateUserGamification),
-    voteOnReview: new VoteOnReviewUseCase(deps.votesRepository, deps.reviewsRepository, recalculateUserGamification),
+    voteOnReview: new VoteOnReviewUseCase(
+      deps.votesRepository,
+      deps.reviewsRepository,
+      recalculateUserGamification,
+      deps.clock
+    ),
     getMovieReviews: new GetMovieReviewsUseCase(deps.reviewsRepository, deps.votesRepository),
     getMyReview: new GetMyReviewUseCase(deps.reviewsRepository),
     getUserFeed: new GetUserFeedUseCase(deps.followsRepository, deps.reviewsRepository, deps.votesRepository),

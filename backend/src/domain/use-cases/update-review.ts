@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Review } from "../entities/review.js";
+import { Clock } from "../services/clock.js";
 import { ReviewsRepository } from "../repositories/reviews-repository.js";
 import { ReviewNotFoundError } from "../errors/review-not-found-error.js";
 import { NotReviewOwnerError } from "../errors/not-review-owner-error.js";
@@ -18,7 +19,10 @@ interface UpdateReviewResponse {
 }
 
 export class UpdateReviewUseCase {
-  constructor(private reviewsRepository: ReviewsRepository) {}
+  constructor(
+    private reviewsRepository: ReviewsRepository,
+    private clock: Clock
+  ) {}
 
   async execute(request: UpdateReviewRequest): Promise<UpdateReviewResponse> {
     const data = updateReviewSchema.parse(request);
@@ -33,7 +37,7 @@ export class UpdateReviewUseCase {
     }
 
     // Rating/content don't affect review count, so no gamification recalculation is needed here.
-    review.updateRatingAndContent(data.rating, data.content);
+    review.updateRatingAndContent(data.rating, data.content, this.clock());
     await this.reviewsRepository.save(review);
 
     return { review };

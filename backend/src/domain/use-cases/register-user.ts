@@ -2,6 +2,7 @@ import { z } from "zod";
 import { emailSchema } from "../value-objects.js";
 import { User } from "../entities/user.js";
 import { UsersRepository } from "../repositories/users-repository.js";
+import { Clock } from "../services/clock.js";
 import { PasswordHasher } from "../services/password-hasher.js";
 import { UserAlreadyExistsError } from "../errors/user-already-exists-error.js";
 
@@ -29,7 +30,8 @@ interface RegisterUserResponse {
 export class RegisterUserUseCase {
   constructor(
     private usersRepository: UsersRepository,
-    private passwordHasher: PasswordHasher
+    private passwordHasher: PasswordHasher,
+    private clock: Clock
   ) {}
 
   async execute(request: RegisterUserRequest): Promise<RegisterUserResponse> {
@@ -52,6 +54,7 @@ export class RegisterUserUseCase {
       email: data.email,
       passwordHash,
       avatarUrl: data.avatarUrl,
+      createdAt: this.clock(),
     });
 
     await this.usersRepository.create(user);

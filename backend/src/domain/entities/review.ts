@@ -11,8 +11,8 @@ export interface ReviewProps {
   // Snapshot do filme/série, resolvido uma vez na criação da review.
   movieTitle?: string | null;
   moviePosterPath?: string | null;
-  createdAt?: Date;
-  updatedAt?: Date;
+  createdAt: Date;
+  updatedAt?: Date; // sem edição, é a data de criação
 }
 
 function assertValidRating(rating: number): void {
@@ -36,8 +36,8 @@ export class Review {
       content: props.content ?? null,
       movieTitle: props.movieTitle ?? null,
       moviePosterPath: props.moviePosterPath ?? null,
-      createdAt: props.createdAt ?? new Date(),
-      updatedAt: props.updatedAt ?? new Date(),
+      createdAt: props.createdAt,
+      updatedAt: props.updatedAt ?? props.createdAt,
     };
   }
 
@@ -81,10 +81,10 @@ export class Review {
     return this.props.updatedAt;
   }
 
-  updateRatingAndContent(rating: number, content?: string | null) {
+  updateRatingAndContent(rating: number, content: string | null | undefined, now: Date) {
     assertValidRating(rating);
     this.props.rating = rating;
     this.props.content = content ?? null;
-    this.props.updatedAt = new Date();
+    this.props.updatedAt = now;
   }
 }

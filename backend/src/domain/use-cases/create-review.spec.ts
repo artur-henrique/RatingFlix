@@ -10,6 +10,7 @@ import { ReviewAlreadyExistsError } from "../errors/review-already-exists-error.
 import { MockMovieService } from "../../test/services/mock-movie-service.js";
 import { SilentLogger } from "../../test/services/silent-logger.js";
 import { MovieService, MovieDetails } from "../services/movie-service.js";
+import { NOW, fixedClock } from "../../test/services/fixed-clock.js";
 
 let reviewsRepository: InMemoryReviewsRepository;
 let movieService: MovieService;
@@ -26,10 +27,11 @@ describe("Create Review Use Case", () => {
       votesRepository,
       badgesRepository,
       userBadgesRepository,
-      new SilentLogger()
+      new SilentLogger(),
+      fixedClock
     );
     movieService = new MockMovieService();
-    sut = new CreateReviewUseCase(reviewsRepository, recalculateUserGamificationUseCase, movieService, new SilentLogger());
+    sut = new CreateReviewUseCase(reviewsRepository, recalculateUserGamificationUseCase, movieService, new SilentLogger(), fixedClock);
   });
 
   it("should be able to create a new movie review", async () => {
@@ -48,6 +50,7 @@ describe("Create Review Use Case", () => {
     expect(review.rating).toBe(5);
     expect(review.content).toBe("An absolute masterpiece. Deep sociological analysis of consumerism.");
     expect(review.movieTitle).toBe("Clube da Luta");
+    expect(review.createdAt).toEqual(NOW);
     expect(review.moviePosterPath).toBe("https://image.tmdb.org/t/p/w500/b9g7YclG97TidIl797gIIT9OC6V.jpg");
   });
 
@@ -81,10 +84,12 @@ describe("Create Review Use Case", () => {
         new InMemoryVotesRepository(reviewsRepository),
         new InMemoryBadgesRepository(),
         new InMemoryUserBadgesRepository(new InMemoryBadgesRepository()),
-        new SilentLogger()
+        new SilentLogger(),
+        fixedClock
       ),
       failingMovieService,
-      new SilentLogger()
+      new SilentLogger(),
+      fixedClock
     );
 
     const { review } = await sut.execute({

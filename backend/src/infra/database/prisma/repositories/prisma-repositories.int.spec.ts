@@ -13,6 +13,7 @@ import { PrismaReviewsRepository } from "./prisma-reviews-repository.js";
 import { PrismaUserBadgesRepository } from "./prisma-user-badges-repository.js";
 import { PrismaUsersRepository } from "./prisma-users-repository.js";
 import { PrismaVotesRepository } from "./prisma-votes-repository.js";
+import { NOW } from "../../../../test/services/fixed-clock.js";
 
 const users = new PrismaUsersRepository();
 const reviews = new PrismaReviewsRepository();
@@ -22,9 +23,9 @@ const badges = new PrismaBadgesRepository();
 const userBadges = new PrismaUserBadgesRepository();
 
 const createUser = (username: string) =>
-  users.create(new User({ username, email: `${username}@example.com`, passwordHash: "hash" }));
+  users.create(new User({ username, email: `${username}@example.com`, passwordHash: "hash", createdAt: NOW }));
 
-const newReview = (userId: string, createdAt?: Date) =>
+const newReview = (userId: string, createdAt = NOW) =>
   new Review({ userId, tmdbId: "550", mediaType: "movie", rating: 5, createdAt });
 
 describe("Prisma repositories", () => {
@@ -87,7 +88,7 @@ describe("Prisma repositories", () => {
     const voter = await createUser("voter");
     const other = await createUser("other");
     const review = await reviews.create(newReview(author.id));
-    const vote = (userId: string, type: Vote["type"]) => votes.save(new Vote({ userId, reviewId: review.id, type }));
+    const vote = (userId: string, type: Vote["type"]) => votes.save(new Vote({ userId, reviewId: review.id, type, createdAt: NOW }));
 
     await Promise.all([vote(voter.id, "upvote"), vote(voter.id, "upvote")]);
     await vote(voter.id, "downvote");
@@ -125,7 +126,7 @@ describe("Prisma repositories", () => {
   it("should report a vote on a review deleted meanwhile", async () => {
     const { id } = await createUser("artur");
 
-    await expect(votes.save(new Vote({ userId: id, reviewId: newReview(id).id, type: "upvote" }))).rejects.toBeInstanceOf(
+    await expect(votes.save(new Vote({ userId: id, reviewId: newReview(id).id, type: "upvote", createdAt: NOW }))).rejects.toBeInstanceOf(
       ReviewNotFoundError
     );
   });
@@ -134,7 +135,7 @@ describe("Prisma repositories", () => {
     const ids = [(await createUser("aaa")).id, (await createUser("bbb")).id, (await createUser("ccc")).id].sort();
     for (const id of ids) {
       await reviews.create(newReview(id));
-      await reviews.create(new Review({ userId: id, tmdbId: "603", mediaType: "movie", rating: 4 }));
+      await reviews.create(new Review({ userId: id, tmdbId: "603", mediaType: "movie", rating: 4, createdAt: NOW }));
     }
 
     const first = await reviews.findAuthorIds(2);

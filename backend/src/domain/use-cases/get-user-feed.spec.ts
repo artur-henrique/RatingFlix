@@ -6,6 +6,7 @@ import { InMemoryUsersRepository } from "../../test/repositories/in-memory-users
 import { InMemoryVotesRepository } from "../../test/repositories/in-memory-votes-repository.js";
 import { User } from "../entities/user.js";
 import { Review } from "../entities/review.js";
+import { NOW } from "../../test/services/fixed-clock.js";
 
 let followsRepository: InMemoryFollowsRepository;
 let reviewsRepository: InMemoryReviewsRepository;
@@ -24,7 +25,7 @@ describe("Get User Feed Use Case", () => {
 
   it("should return an empty feed when the user follows no one", async () => {
     const me = await usersRepository.create(
-      new User({ username: "me", email: "me@example.com", passwordHash: "hash" })
+      new User({ username: "me", email: "me@example.com", passwordHash: "hash", createdAt: NOW })
     );
 
     const result = await sut.execute({ userId: me.id, page: 1, perPage: 10 });
@@ -34,13 +35,13 @@ describe("Get User Feed Use Case", () => {
 
   it("should only show reviews from users being followed, most recent first", async () => {
     const me = await usersRepository.create(
-      new User({ username: "me", email: "me@example.com", passwordHash: "hash" })
+      new User({ username: "me", email: "me@example.com", passwordHash: "hash", createdAt: NOW })
     );
     const followedCritic = await usersRepository.create(
-      new User({ username: "critic", email: "critic@example.com", passwordHash: "hash" })
+      new User({ username: "critic", email: "critic@example.com", passwordHash: "hash", createdAt: NOW })
     );
     const strangerCritic = await usersRepository.create(
-      new User({ username: "stranger", email: "stranger@example.com", passwordHash: "hash" })
+      new User({ username: "stranger", email: "stranger@example.com", passwordHash: "hash", createdAt: NOW })
     );
 
     await followsRepository.follow(me.id, followedCritic.id);
@@ -65,7 +66,7 @@ describe("Get User Feed Use Case", () => {
     );
     // Review from a critic the user does NOT follow — must not show up in the feed
     await reviewsRepository.create(
-      new Review({ userId: strangerCritic.id, tmdbId: "999", mediaType: "movie", rating: 3 })
+      new Review({ userId: strangerCritic.id, tmdbId: "999", mediaType: "movie", rating: 3, createdAt: NOW })
     );
 
     const result = await sut.execute({ userId: me.id, page: 1, perPage: 10 });
