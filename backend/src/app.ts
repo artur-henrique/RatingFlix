@@ -3,6 +3,7 @@ import rateLimit from "@fastify/rate-limit";
 import { fastify, FastifyInstance, FastifyServerOptions } from "fastify";
 import { Dependencies, makeUseCases } from "./container.js";
 import { errorHandler } from "./infra/http/error-handler.js";
+import { makeRateLimitKey } from "./infra/http/rate-limit-key.js";
 import { appRoutes } from "./infra/http/routes.js";
 
 const DEFAULT_RATE_LIMIT = 300;
@@ -11,6 +12,7 @@ export interface AppOptions {
   frontendUrl: string;
   trustProxyHops?: number;
   rateLimitMax?: number;
+  ssrSecret?: string;
   logger?: FastifyServerOptions["logger"];
 }
 
@@ -33,7 +35,11 @@ export function buildApp(deps: Dependencies, options: AppOptions): FastifyInstan
     methods: ["GET", "POST", "PUT", "DELETE"],
   });
 
-  app.register(rateLimit, { max: options.rateLimitMax ?? DEFAULT_RATE_LIMIT, timeWindow: "1 minute" });
+  app.register(rateLimit, {
+    max: options.rateLimitMax ?? DEFAULT_RATE_LIMIT,
+    timeWindow: "1 minute",
+    keyGenerator: makeRateLimitKey(options.ssrSecret),
+  });
 
   app.register(appRoutes, { useCases: makeUseCases(deps), tokenService: deps.tokenService });
 

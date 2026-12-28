@@ -12,6 +12,7 @@ async function start() {
     frontendUrl: env.FRONTEND_URL,
     trustProxyHops: env.TRUST_PROXY_HOPS,
     rateLimitMax: env.RATE_LIMIT_MAX,
+    ssrSecret: env.SSR_SECRET,
     logger: true,
   });
 

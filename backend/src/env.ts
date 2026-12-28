@@ -26,12 +26,15 @@ const envSchema = z
         .transform((url) => new URL(url).origin)
         .optional()
     ),
-    // Requisições por minuto, por IP. O servidor do Next.js conta como um único
-    // IP para todas as páginas que ele renderiza: aumente conforme o tráfego.
+    // Requisições por minuto, por IP. Sem SSR_SECRET, o servidor do Next.js conta
+    // como um único IP para todas as páginas que ele renderiza.
     RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(300),
     // Quantos proxies confiáveis ficam na frente da API. Sem isso, atrás de um
     // proxy, todos os clientes teriam o mesmo IP para o limite de requisições.
     TRUST_PROXY_HOPS: emptyAsMissing(z.coerce.number().int().min(0).optional()),
+    // Prova que o IP do visitante foi informado pelo servidor do Next.js. O mesmo
+    // valor precisa estar no frontend.
+    SSR_SECRET: emptyAsMissing(z.string().min(32, "Must have at least 32 characters").optional()),
   })
   .refine((env) => env.NODE_ENV !== "production" || !PUBLIC_JWT_SECRETS.includes(env.JWT_SECRET), {
     path: ["JWT_SECRET"],

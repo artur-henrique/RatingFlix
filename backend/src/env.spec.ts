@@ -39,6 +39,11 @@ describe("parseEnv", () => {
     expect(message).not.toContain("hunter2");
   });
 
+  it("should refuse a short SSR secret, but work without one", () => {
+    expect(() => parseEnv({ ...validEnv, SSR_SECRET: "short" })).toThrow("SSR_SECRET");
+    expect(parseEnv({ ...validEnv, SSR_SECRET: "" }).SSR_SECRET).toBeUndefined();
+  });
+
   const production = {
     ...validEnv,
     NODE_ENV: "production",
