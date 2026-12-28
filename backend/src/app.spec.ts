@@ -1,7 +1,9 @@
 import { InjectOptions } from "fastify";
+import { pino } from "pino";
 import { describe, expect, it } from "vitest";
 import { ExternalServiceError } from "./domain/errors/external-service-error.js";
 import { MovieService } from "./domain/services/movie-service.js";
+import { PinoLogger } from "./infra/services/pino-logger.js";
 import { makeTestApp } from "./test/make-test-app.js";
 
 const account = { username: "artur", email: "artur@example.com", password: "password123" };
@@ -214,6 +216,42 @@ describe("HTTP API", () => {
     });
   });
 
+  describe("health", () => {
+    it("should tell whether the database answers", async () => {
+      const healthy = makeTestApp({}, { checkHealth: async () => {} });
+      const broken = makeTestApp({}, { checkHealth: () => Promise.reject(new Error("secret detail")) });
+
+      const down = await broken.app.inject("/health");
+
+      expect((await healthy.app.inject("/health")).statusCode).toBe(200);
+      expect(down.statusCode).toBe(503);
+      expect(down.body).not.toContain("secret detail");
+    });
+  });
+
+  it("should log everything about a request in JSON, under the id sent to the client", async () => {
+    const lines: string[] = [];
+    const logger = pino({}, { write: (line: string) => void lines.push(line) });
+    const movieService: MovieService = {
+      searchMovies: async () => [],
+      getMovieDetails: () => Promise.reject(new Error("TMDB is down")),
+    };
+    const { app, signIn } = makeTestApp({ logger: new PinoLogger(logger), movieService }, { logger });
+    const { headers } = await signIn("artur");
+
+    const response = await app.inject({ method: "POST", url: "/reviews", headers, payload: review });
+
+    const entries = lines.map((line) => JSON.parse(line));
+    const reqId = response.headers["x-request-id"];
+    expect(response.statusCode).toBe(201);
+    expect(entries.find(({ msg }) => msg.startsWith("Failed to fetch movie snapshot"))).toMatchObject({
+      reqId,
+      err: { message: "TMDB is down" },
+    });
+    expect(entries.find(({ msg }) => msg === "request completed")).toMatchObject({ reqId });
+    expect(lines.join()).not.toContain(headers.authorization);
+  });
+
   describe("reviews", () => {
     it("should create, edit and delete a review", async () => {
       const { app, signIn } = makeTestApp();
@@ -284,6 +322,7 @@ describe("HTTP API", () => {
   it("should require a login on every route that is not listed as public", async () => {
     const publicRoutes = [
       "GET /",
+      "GET /health",
       "POST /users",
       "POST /sessions",
       "GET /profiles/:username",
