@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { PasswordHasher } from "../../domain/services/password-hasher.js";
 
-const DEFAULT_COST = 6;
+const DEFAULT_COST = 10;
 
 export class BcryptPasswordHasher implements PasswordHasher {
   private decoyHash: Promise<string>;

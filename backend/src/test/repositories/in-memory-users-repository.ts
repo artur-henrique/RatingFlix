@@ -15,12 +15,12 @@ export class InMemoryUsersRepository implements UsersRepository {
   }
 
   async findByEmail(email: string): Promise<User | null> {
-    const user = this.items.find((item) => item.email === email);
+    const user = this.items.find((item) => item.email.toLowerCase() === email.toLowerCase());
     return user ?? null;
   }
 
   async findByUsername(username: string): Promise<User | null> {
-    const user = this.items.find((item) => item.username === username);
+    const user = this.items.find((item) => item.username.toLowerCase() === username.toLowerCase());
     return user ?? null;
   }
 }

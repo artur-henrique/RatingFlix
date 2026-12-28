@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { emailSchema } from "../value-objects.js";
 import { User } from "../entities/user.js";
 import { UsersRepository } from "../repositories/users-repository.js";
 import { PasswordHasher } from "../services/password-hasher.js";
@@ -6,7 +7,7 @@ import { TokenService } from "../services/token-service.js";
 import { InvalidCredentialsError } from "../errors/invalid-credentials-error.js";
 
 export const authenticateUserSchema = z.object({
-  email: z.string().email("Invalid email format"),
+  email: emailSchema,
   password: z.string().min(1, "Password is required"),
 });
 

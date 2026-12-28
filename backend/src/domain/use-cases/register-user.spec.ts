@@ -62,6 +62,24 @@ describe("Register User Use Case", () => {
     ).rejects.toBeInstanceOf(UserAlreadyExistsError);
   });
 
+  it("should treat emails and usernames as case-insensitive", async () => {
+    const { user } = await sut.execute({ username: "Artur", email: " Artur@Example.com", password: "password123" });
+
+    expect(user.email).toBe("artur@example.com");
+    await expect(
+      sut.execute({ username: "other", email: "ARTUR@example.com", password: "password123" })
+    ).rejects.toBeInstanceOf(UserAlreadyExistsError);
+    await expect(
+      sut.execute({ username: "artur", email: "other@example.com", password: "password123" })
+    ).rejects.toBeInstanceOf(UserAlreadyExistsError);
+  });
+
+  it("should reject a password longer than bcrypt can read", async () => {
+    await expect(
+      sut.execute({ username: "artur", email: "artur@example.com", password: "a".repeat(73) })
+    ).rejects.toThrow();
+  });
+
   it("should validate username constraints", async () => {
     await expect(() =>
       sut.execute({
