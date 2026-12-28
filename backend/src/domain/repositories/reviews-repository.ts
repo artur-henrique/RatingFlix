@@ -35,7 +35,7 @@ export interface ReviewsRepository {
   delete(id: string): Promise<void>;
   findById(id: string): Promise<Review | null>;
   findByUserAndMedia(userId: string, tmdbId: string, mediaType: MediaType): Promise<Review | null>;
-  findManyByUserId(userId: string): Promise<Review[]>;
+  countByUserId(userId: string, since?: Date): Promise<number>;
   findManyByMoviePaginated(
     tmdbId: string,
     mediaType: MediaType,

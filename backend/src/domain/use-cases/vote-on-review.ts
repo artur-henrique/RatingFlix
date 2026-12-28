@@ -43,44 +43,17 @@ export class VoteOnReviewUseCase {
     // 3. Check for existing vote by this user on this review
     const existingVote = await this.votesRepository.findByUserAndReview(data.userId, data.reviewId);
 
-    let voted = true;
-    let finalType: "upvote" | "downvote" | null = data.type;
+    const isTogglingOff = existingVote?.type === data.type;
 
-    if (existingVote) {
-      if (existingVote.type === data.type) {
-        // Toggled off (e.g. upvoting again removes the upvote)
-        await this.votesRepository.delete(existingVote.id);
-        voted = false;
-        finalType = null;
-      } else {
-        // Switched vote type (e.g. upvote -> downvote)
-        await this.votesRepository.delete(existingVote.id);
-        
-        const newVote = new Vote({
-          userId: data.userId,
-          reviewId: data.reviewId,
-          type: data.type,
-        });
-        await this.votesRepository.create(newVote);
-      }
+    if (isTogglingOff) {
+      await this.votesRepository.delete(data.userId, data.reviewId);
     } else {
-      // First time voting
-      const newVote = new Vote({
-        userId: data.userId,
-        reviewId: data.reviewId,
-        type: data.type,
-      });
-      await this.votesRepository.create(newVote);
+      await this.votesRepository.save(new Vote(data));
     }
 
-    // 4. TRIGGER AUTOMATIC RECALCULATION: Trigger gamification recalculation of the REVIEW OWNER
-    await this.recalculateUserGamificationUseCase.execute({
-      userId: review.userId,
-    });
+    // 4. The vote changes the reputation of the REVIEW OWNER, not of the voter
+    await this.recalculateUserGamificationUseCase.refresh(review.userId);
 
-    return {
-      voted,
-      type: finalType,
-    };
+    return isTogglingOff ? { voted: false, type: null } : { voted: true, type: data.type };
   }
 }

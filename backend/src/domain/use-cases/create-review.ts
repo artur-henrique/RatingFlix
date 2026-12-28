@@ -70,7 +70,7 @@ export class CreateReviewUseCase {
     await this.reviewsRepository.create(review);
 
     // Creating a review changes the author's review count, which affects their score/badges
-    await this.recalculateUserGamificationUseCase.execute({ userId: data.userId });
+    await this.recalculateUserGamificationUseCase.refresh(data.userId);
 
     return { review };
   }

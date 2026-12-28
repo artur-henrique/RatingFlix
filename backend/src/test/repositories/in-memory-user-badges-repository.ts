@@ -23,6 +23,12 @@ export class InMemoryUserBadgesRepository implements UserBadgesRepository {
     }
   }
 
+  async findUserIdsByBadgeNames(names: string[]): Promise<string[]> {
+    const badgeIds = this.badgesRepository.items.filter(({ name }) => names.includes(name)).map(({ id }) => id);
+    const holders = this.items.filter(({ badgeId }) => badgeIds.includes(badgeId));
+    return [...new Set(holders.map(({ userId }) => userId))];
+  }
+
   async findManyByUserId(userId: string): Promise<Badge[]> {
     const badgeIds = this.items.filter((item) => item.userId === userId).map((item) => item.badgeId);
     return this.badgesRepository.items.filter((badge) => badgeIds.includes(badge.id));

@@ -52,7 +52,7 @@ describe("Get User Profile Use Case", () => {
       );
     }
 
-    await votesRepository.create(
+    await votesRepository.save(
       new Vote({ userId: "someone-else", reviewId: reviewsRepository.items[0].id, type: "upvote" })
     );
 

@@ -41,8 +41,8 @@ export class InMemoryReviewsRepository implements ReviewsRepository {
     return review ?? null;
   }
 
-  async findManyByUserId(userId: string): Promise<Review[]> {
-    return this.items.filter((item) => item.userId === userId);
+  async countByUserId(userId: string, since = new Date(0)): Promise<number> {
+    return this.items.filter((item) => item.userId === userId && item.createdAt >= since).length;
   }
 
   async findManyByMoviePaginated(

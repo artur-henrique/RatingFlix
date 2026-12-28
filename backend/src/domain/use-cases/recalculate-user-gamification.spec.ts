@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { RecalculateUserGamificationUseCase, BADGE_RULES } from "./recalculate-user-gamification.js";
 import { InMemoryReviewsRepository } from "../../test/repositories/in-memory-reviews-repository.js";
 import { InMemoryVotesRepository } from "../../test/repositories/in-memory-votes-repository.js";
+import { SilentLogger } from "../../test/services/silent-logger.js";
 import { InMemoryBadgesRepository } from "../../test/repositories/in-memory-badges-repository.js";
 import { InMemoryUserBadgesRepository } from "../../test/repositories/in-memory-user-badges-repository.js";
 import { Review } from "../entities/review.js";
@@ -25,7 +26,8 @@ describe("Recalculate User Gamification Use Case", () => {
       reviewsRepository,
       votesRepository,
       badgesRepository,
-      userBadgesRepository
+      userBadgesRepository,
+      new SilentLogger()
     );
 
     // Seed system badges matching BADGE_RULES
@@ -91,7 +93,7 @@ describe("Recalculate User Gamification Use Case", () => {
     // Add upvotes to user's first review to boost their score and upvotes count
     const reviewId = reviewsRepository.items[0].id;
     for (let i = 1; i <= 2; i++) {
-      await votesRepository.create(
+      await votesRepository.save(
         new Vote({
           userId: randomUUID(),
           reviewId,
@@ -128,7 +130,7 @@ describe("Recalculate User Gamification Use Case", () => {
     // Add 6 upvotes (30 points) to push score to 54
     const reviewId = reviewsRepository.items[0].id;
     for (let i = 1; i <= 6; i++) {
-      await votesRepository.create(
+      await votesRepository.save(
         new Vote({
           userId: randomUUID(),
           reviewId,

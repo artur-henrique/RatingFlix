@@ -65,7 +65,7 @@ describe("Get Movie Reviews Use Case", () => {
     const review = await reviewsRepository.create(
       new Review({ userId: author.id, tmdbId: "550", mediaType: "movie", rating: 5 })
     );
-    await votesRepository.create(new Vote({ userId: voter.id, reviewId: review.id, type: "upvote" }));
+    await votesRepository.save(new Vote({ userId: voter.id, reviewId: review.id, type: "upvote" }));
 
     const asVoter = await sut.execute({
       tmdbId: "550",

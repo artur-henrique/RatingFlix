@@ -7,16 +7,14 @@ export class InMemoryVotesRepository implements VotesRepository {
 
   constructor(private reviewsRepository?: InMemoryReviewsRepository) {}
 
-  async create(vote: Vote): Promise<Vote> {
+  async save(vote: Vote): Promise<Vote> {
+    await this.delete(vote.userId, vote.reviewId);
     this.items.push(vote);
     return vote;
   }
 
-  async delete(id: string): Promise<void> {
-    const index = this.items.findIndex((item) => item.id === id);
-    if (index >= 0) {
-      this.items.splice(index, 1);
-    }
+  async delete(userId: string, reviewId: string): Promise<void> {
+    this.items = this.items.filter((item) => item.userId !== userId || item.reviewId !== reviewId);
   }
 
   async findByUserAndReview(userId: string, reviewId: string): Promise<Vote | null> {

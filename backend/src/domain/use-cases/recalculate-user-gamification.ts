@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ReviewsRepository } from "../repositories/reviews-repository.js";
 import { VotesRepository } from "../repositories/votes-repository.js";
 import { BadgesRepository } from "../repositories/badges-repository.js";
+import { Logger } from "../services/logger.js";
 import { UserBadgesRepository } from "../repositories/user-badges-repository.js";
 
 const recalculateUserGamificationSchema = z.object({
@@ -43,25 +44,38 @@ export const BADGE_RULES: BadgeRequirement[] = [
   { name: "Spielberg", minScore: 700, minReviews: 150, minRecentReviews: 4, minUpvotes: 350 },
 ];
 
+// Dependem de críticas recentes, então podem ser perdidos só com o passar do tempo.
+export const ACTIVITY_BADGES = BADGE_RULES.filter((rule) => rule.minRecentReviews > 0).map((rule) => rule.name);
+
 export class RecalculateUserGamificationUseCase {
   constructor(
     private reviewsRepository: ReviewsRepository,
     private votesRepository: VotesRepository,
     private badgesRepository: BadgesRepository,
-    private userBadgesRepository: UserBadgesRepository
+    private userBadgesRepository: UserBadgesRepository,
+    private logger: Logger
   ) {}
+
+  // Para quem acabou de salvar uma review ou um voto: badges são derivados e
+  // podem ser recalculados depois, então uma falha aqui não pode fazer o
+  // usuário achar que a ação dele não foi salva.
+  async refresh(userId: string): Promise<void> {
+    try {
+      await this.execute({ userId });
+    } catch (error) {
+      this.logger.error(`Failed to recalculate badges of user ${userId}.`, error);
+    }
+  }
 
   async execute(request: RecalculateUserGamificationRequest): Promise<RecalculateUserGamificationResponse> {
     const { userId } = recalculateUserGamificationSchema.parse(request);
 
-    // 1. Fetch user reviews and calculate totals
-    const userReviews = await this.reviewsRepository.findManyByUserId(userId);
-    const totalReviews = userReviews.length;
-
-    // Filter reviews in the last 30 days
+    // 1. Count the user's reviews: all of them, and those in the last 30 days
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    const recentReviews = userReviews.filter((review) => review.createdAt >= thirtyDaysAgo).length;
+
+    const totalReviews = await this.reviewsRepository.countByUserId(userId);
+    const recentReviews = await this.reviewsRepository.countByUserId(userId, thirtyDaysAgo);
 
     // 2. Count total upvotes received on all user reviews
     const totalUpvotes = await this.votesRepository.countVotesByReviewOwner(userId);
@@ -90,13 +104,16 @@ export class RecalculateUserGamificationUseCase {
       const alreadyHas = currentBadgeNames.includes(rule.name);
       
       const badge = allSystemBadges.find((b) => b.name === rule.name);
-      if (!badge) continue; // If system badge does not exist in DB, skip
+      if (!badge) {
+        this.logger.warn(`Badge "${rule.name}" is missing from the database. Run the seed.`);
+        continue;
+      }
 
       if (isQualified && !alreadyHas) {
         // Upgrade / Award Badge
         await this.userBadgesRepository.create(userId, badge.id);
       } else if (!isQualified && alreadyHas) {
-        // Downgrade / Remove Badge (due to inactivity or negative review reactions)
+        // Downgrade / Remove Badge (due to inactivity, or to deleted reviews and removed upvotes)
         await this.userBadgesRepository.delete(userId, badge.id);
       }
     }

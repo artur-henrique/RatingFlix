@@ -4,6 +4,7 @@ import { VoteOnReviewUseCase } from "./vote-on-review.js";
 import { RecalculateUserGamificationUseCase } from "./recalculate-user-gamification.js";
 import { InMemoryReviewsRepository } from "../../test/repositories/in-memory-reviews-repository.js";
 import { InMemoryVotesRepository } from "../../test/repositories/in-memory-votes-repository.js";
+import { SilentLogger } from "../../test/services/silent-logger.js";
 import { InMemoryBadgesRepository } from "../../test/repositories/in-memory-badges-repository.js";
 import { InMemoryUserBadgesRepository } from "../../test/repositories/in-memory-user-badges-repository.js";
 import { Review } from "../entities/review.js";
@@ -26,7 +27,8 @@ describe("Vote On Review Use Case", () => {
       reviewsRepository,
       votesRepository,
       badgesRepository,
-      userBadgesRepository
+      userBadgesRepository,
+      new SilentLogger()
     );
     sut = new VoteOnReviewUseCase(votesRepository, reviewsRepository, recalculateUserGamificationUseCase);
   });
@@ -94,6 +96,20 @@ describe("Vote On Review Use Case", () => {
     await expect(
       sut.execute({ userId: randomUUID(), reviewId: randomUUID(), type: "upvote" })
     ).rejects.toThrow("Review not found.");
+  });
+
+  it("should keep the vote when the gamification recalculation fails", async () => {
+    const review = await reviewsRepository.create(
+      new Review({ userId: randomUUID(), tmdbId: "550", mediaType: "movie", rating: 5 })
+    );
+    badgesRepository.findMany = async () => {
+      throw new Error("database is down");
+    };
+
+    const result = await sut.execute({ userId: randomUUID(), reviewId: review.id, type: "upvote" });
+
+    expect(result).toStrictEqual({ voted: true, type: "upvote" });
+    expect(votesRepository.items).toHaveLength(1);
   });
 
   it("should trigger gamification recalculation for the review owner after voting", async () => {

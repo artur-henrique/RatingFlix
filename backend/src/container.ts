@@ -68,11 +68,11 @@ export function makeUseCases(deps: Dependencies) {
     deps.reviewsRepository,
     deps.votesRepository,
     deps.badgesRepository,
-    deps.userBadgesRepository
+    deps.userBadgesRepository,
+    deps.logger
   );
 
   return {
-    recalculateUserGamification,
     registerUser: new RegisterUserUseCase(deps.usersRepository, deps.passwordHasher),
     authenticateUser: new AuthenticateUserUseCase(deps.usersRepository, deps.passwordHasher, deps.tokenService),
     createReview: new CreateReviewUseCase(

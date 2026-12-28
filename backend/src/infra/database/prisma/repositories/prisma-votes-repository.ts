@@ -2,25 +2,24 @@ import { prisma } from "../../../../shared/infra/database/prisma.js";
 import { Vote } from "../../../../domain/entities/vote.js";
 import { ReviewVoteSummary, VotesRepository } from "../../../../domain/repositories/votes-repository.js";
 
+// O CHECK da tabela só aceita estes dois valores.
+type VoteType = Vote["type"];
+
 export class PrismaVotesRepository implements VotesRepository {
-  async create(vote: Vote): Promise<Vote> {
-    await prisma.vote.create({
-      data: {
-        id: vote.id,
-        userId: vote.userId,
-        reviewId: vote.reviewId,
-        type: vote.type,
-        createdAt: vote.createdAt,
-      },
+  async save(vote: Vote): Promise<Vote> {
+    const { id, userId, reviewId, type, createdAt } = vote;
+
+    await prisma.vote.upsert({
+      where: { userId_reviewId: { userId, reviewId } },
+      create: { id, userId, reviewId, type, createdAt },
+      update: { type },
     });
 
     return vote;
   }
 
-  async delete(id: string): Promise<void> {
-    await prisma.vote.delete({
-      where: { id },
-    });
+  async delete(userId: string, reviewId: string): Promise<void> {
+    await prisma.vote.deleteMany({ where: { userId, reviewId } });
   }
 
   async findByUserAndReview(userId: string, reviewId: string): Promise<Vote | null> {
@@ -39,7 +38,7 @@ export class PrismaVotesRepository implements VotesRepository {
       id: vote.id,
       userId: vote.userId,
       reviewId: vote.reviewId,
-      type: vote.type as "upvote" | "downvote",
+      type: vote.type as VoteType,
       createdAt: vote.createdAt,
     });
   }
@@ -70,24 +69,28 @@ export class PrismaVotesRepository implements VotesRepository {
       result.set(reviewId, { upvotes: 0, downvotes: 0, myVote: null });
     }
 
-    const votes = await prisma.vote.findMany({
-      where: { reviewId: { in: reviewIds } },
-      select: { reviewId: true, userId: true, type: true },
-    });
+    const [counts, myVotes] = await Promise.all([
+      prisma.vote.groupBy({
+        by: ["reviewId", "type"],
+        where: { reviewId: { in: reviewIds } },
+        _count: true,
+      }),
+      userId
+        ? prisma.vote.findMany({
+            where: { userId, reviewId: { in: reviewIds } },
+            select: { reviewId: true, type: true },
+          })
+        : [],
+    ]);
 
-    for (const vote of votes) {
-      const summary = result.get(vote.reviewId);
-      if (!summary) continue;
+    for (const { reviewId, type, _count } of counts) {
+      const summary = result.get(reviewId);
+      if (summary) summary[type === "upvote" ? "upvotes" : "downvotes"] = _count;
+    }
 
-      if (vote.type === "upvote") {
-        summary.upvotes += 1;
-      } else if (vote.type === "downvote") {
-        summary.downvotes += 1;
-      }
-
-      if (userId && vote.userId === userId) {
-        summary.myVote = vote.type as "upvote" | "downvote";
-      }
+    for (const { reviewId, type } of myVotes) {
+      const summary = result.get(reviewId);
+      if (summary) summary.myVote = type as VoteType;
     }
 
     return result;

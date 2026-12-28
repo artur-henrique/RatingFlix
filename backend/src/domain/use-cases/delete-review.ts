@@ -31,6 +31,6 @@ export class DeleteReviewUseCase {
 
     await this.reviewsRepository.delete(data.reviewId);
 
-    await this.recalculateUserGamificationUseCase.execute({ userId: data.userId });
+    await this.recalculateUserGamificationUseCase.refresh(data.userId);
   }
 }

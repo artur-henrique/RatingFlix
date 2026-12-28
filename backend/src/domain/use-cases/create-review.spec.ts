@@ -25,7 +25,8 @@ describe("Create Review Use Case", () => {
       reviewsRepository,
       votesRepository,
       badgesRepository,
-      userBadgesRepository
+      userBadgesRepository,
+      new SilentLogger()
     );
     movieService = new MockMovieService();
     sut = new CreateReviewUseCase(reviewsRepository, recalculateUserGamificationUseCase, movieService, new SilentLogger());
@@ -79,7 +80,8 @@ describe("Create Review Use Case", () => {
         reviewsRepository,
         new InMemoryVotesRepository(reviewsRepository),
         new InMemoryBadgesRepository(),
-        new InMemoryUserBadgesRepository(new InMemoryBadgesRepository())
+        new InMemoryUserBadgesRepository(new InMemoryBadgesRepository()),
+        new SilentLogger()
       ),
       failingMovieService,
       new SilentLogger()
