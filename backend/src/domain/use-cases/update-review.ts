@@ -7,7 +7,7 @@ import { NotReviewOwnerError } from "../errors/not-review-owner-error.js";
 export const updateReviewSchema = z.object({
   reviewId: z.string().uuid("Invalid review ID format"),
   userId: z.string().uuid("Invalid user ID format"),
-  rating: z.number().min(1, "Rating must be at least 1").max(5, "Rating cannot be more than 5"),
+  rating: z.number().int("Rating must be a whole number").min(1, "Rating must be at least 1").max(5, "Rating cannot be more than 5"),
   content: z.string().max(2000, "Review content cannot exceed 2000 characters").nullable().optional(),
 });
 

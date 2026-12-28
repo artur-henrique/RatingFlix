@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { mediaTypeSchema, tmdbIdSchema } from "../value-objects.js";
 import { ReviewsRepository, ReviewWithAuthorAndVotes } from "../repositories/reviews-repository.js";
 import { VotesRepository } from "../repositories/votes-repository.js";
 import { Paginated } from "../repositories/pagination.js";
 
 export const getMovieReviewsSchema = z.object({
-  tmdbId: z.string().min(1),
-  mediaType: z.enum(["movie", "tv"]),
+  tmdbId: tmdbIdSchema,
+  mediaType: mediaTypeSchema,
   page: z.coerce.number().int().min(1).default(1),
   perPage: z.coerce.number().int().min(1).max(50).default(10),
   requesterId: z.string().uuid().optional(),

@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { mediaTypeSchema, tmdbIdSchema } from "../value-objects.js";
 import { MovieDetails, MovieService } from "../services/movie-service.js";
 
 export const getMovieDetailsSchema = z.object({
-  id: z.string().min(1, "Movie ID is required"),
-  mediaType: z.enum(["movie", "tv"]),
+  id: tmdbIdSchema,
+  mediaType: mediaTypeSchema,
 });
 
 type GetMovieDetailsRequest = z.infer<typeof getMovieDetailsSchema>;

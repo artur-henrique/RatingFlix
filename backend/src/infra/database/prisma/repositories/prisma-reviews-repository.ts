@@ -4,6 +4,7 @@ import { Review } from "../../../../domain/entities/review.js";
 import { ReviewsRepository, ReviewWithAuthor } from "../../../../domain/repositories/reviews-repository.js";
 import { authorSelect, toReview, toReviewWithAuthor } from "../mappers/review-mapper.js";
 import { Paginated, PaginationParams } from "../../../../domain/repositories/pagination.js";
+import { MediaType } from "../../../../domain/value-objects.js";
 
 // O id desempata datas iguais: sem ele, uma review poderia se repetir ou sumir
 // entre duas páginas.
@@ -60,7 +61,7 @@ export class PrismaReviewsRepository implements ReviewsRepository {
     return toReview(review);
   }
 
-  async findByUserAndMedia(userId: string, tmdbId: string, mediaType: "movie" | "tv"): Promise<Review | null> {
+  async findByUserAndMedia(userId: string, tmdbId: string, mediaType: MediaType): Promise<Review | null> {
     const review = await prisma.review.findFirst({
       where: {
         userId,
@@ -84,7 +85,7 @@ export class PrismaReviewsRepository implements ReviewsRepository {
 
   async findManyByMoviePaginated(
     tmdbId: string,
-    mediaType: "movie" | "tv",
+    mediaType: MediaType,
     { page, perPage }: PaginationParams
   ): Promise<Paginated<ReviewWithAuthor>> {
     const where = { tmdbId, mediaType };

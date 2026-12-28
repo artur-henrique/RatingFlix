@@ -1,5 +1,6 @@
 import { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import { ZodError } from "zod";
+import { ExternalServiceError } from "../../domain/errors/external-service-error.js";
 import { InvalidCredentialsError } from "../../domain/errors/invalid-credentials-error.js";
 import { NotReviewOwnerError } from "../../domain/errors/not-review-owner-error.js";
 import { ReviewAlreadyExistsError } from "../../domain/errors/review-already-exists-error.js";
@@ -40,6 +41,11 @@ export function errorHandler(error: FastifyError, request: FastifyRequest, reply
   const domainError = DOMAIN_ERRORS.find(({ type }) => error instanceof type);
   if (domainError) {
     return reply.status(domainError.status).send({ message: error.message, code: domainError.code });
+  }
+
+  if (error instanceof ExternalServiceError) {
+    request.log.error({ err: error }, "External service failure");
+    return reply.status(502).send({ message: error.message, code: "EXTERNAL_SERVICE_ERROR" });
   }
 
   // Erros do próprio Fastify causados pelo cliente: JSON malformado (400),

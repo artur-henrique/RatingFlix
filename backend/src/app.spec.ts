@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ExternalServiceError } from "./domain/errors/external-service-error.js";
 import { MovieService } from "./domain/services/movie-service.js";
 import { makeTestApp } from "./test/make-test-app.js";
 
@@ -57,6 +58,30 @@ describe("HTTP API", () => {
     expect(response.statusCode).toBe(500);
     expect(response.body).not.toContain("secret detail");
   });
+
+  it("should tell an unavailable provider apart from an internal error", async () => {
+    const movieService: MovieService = {
+      searchMovies: async () => {
+        throw new ExternalServiceError("TMDB", new Error("timeout"));
+      },
+      getMovieDetails: async () => null,
+    };
+    const { app } = makeTestApp({ movieService });
+
+    const response = await app.inject("/movies/search?query=matrix");
+
+    expect(response.statusCode).toBe(502);
+    expect(response.json().code).toBe("EXTERNAL_SERVICE_ERROR");
+  });
+
+  it.each(["/movies/movie/..%2Faccount", "/movies/movie/0550", "/movies/abc/reviews?mediaType=movie"])(
+    "should reject the invalid TMDB ID in %s",
+    async (url) => {
+      const { app } = makeTestApp();
+
+      expect((await app.inject(url)).statusCode).toBe(400);
+    }
+  );
 
   describe("authentication", () => {
     it("should register and sign in without exposing the password hash", async () => {

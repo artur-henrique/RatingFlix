@@ -2,6 +2,7 @@ import { Review } from "../../domain/entities/review.js";
 import { ReviewsRepository, ReviewWithAuthor } from "../../domain/repositories/reviews-repository.js";
 import { Paginated, PaginationParams } from "../../domain/repositories/pagination.js";
 import { InMemoryUsersRepository } from "./in-memory-users-repository.js";
+import { MediaType } from "../../domain/value-objects.js";
 
 export class InMemoryReviewsRepository implements ReviewsRepository {
   public items: Review[] = [];
@@ -33,7 +34,7 @@ export class InMemoryReviewsRepository implements ReviewsRepository {
     return review ?? null;
   }
 
-  async findByUserAndMedia(userId: string, tmdbId: string, mediaType: "movie" | "tv"): Promise<Review | null> {
+  async findByUserAndMedia(userId: string, tmdbId: string, mediaType: MediaType): Promise<Review | null> {
     const review = this.items.find(
       (item) => item.userId === userId && item.tmdbId === tmdbId && item.mediaType === mediaType
     );
@@ -46,7 +47,7 @@ export class InMemoryReviewsRepository implements ReviewsRepository {
 
   async findManyByMoviePaginated(
     tmdbId: string,
-    mediaType: "movie" | "tv",
+    mediaType: MediaType,
     { page, perPage }: PaginationParams
   ): Promise<Paginated<ReviewWithAuthor>> {
     const matching = this.items.filter((item) => item.tmdbId === tmdbId && item.mediaType === mediaType);

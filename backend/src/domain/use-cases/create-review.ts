@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mediaTypeSchema, tmdbIdSchema } from "../value-objects.js";
 import { Review } from "../entities/review.js";
 import { ReviewsRepository } from "../repositories/reviews-repository.js";
 import { ReviewAlreadyExistsError } from "../errors/review-already-exists-error.js";
@@ -8,9 +9,9 @@ import { Logger } from "../services/logger.js";
 
 export const createReviewSchema = z.object({
   userId: z.string().uuid("Invalid user ID format"),
-  tmdbId: z.string().min(1, "TMDB ID is required"),
-  mediaType: z.enum(["movie", "tv"]),
-  rating: z.number().min(1, "Rating must be at least 1").max(5, "Rating cannot be more than 5"),
+  tmdbId: tmdbIdSchema,
+  mediaType: mediaTypeSchema,
+  rating: z.number().int("Rating must be a whole number").min(1, "Rating must be at least 1").max(5, "Rating cannot be more than 5"),
   content: z.string().max(2000, "Review content cannot exceed 2000 characters").nullable().optional(),
 });
 

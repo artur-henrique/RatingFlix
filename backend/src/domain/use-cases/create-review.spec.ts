@@ -55,7 +55,7 @@ describe("Create Review Use Case", () => {
 
     const { review } = await sut.execute({
       userId,
-      tmdbId: "non-existent-id",
+      tmdbId: "999999999",
       mediaType: "movie",
       rating: 3,
       content: "Não encontrei esse filme no TMDB.",
@@ -118,6 +118,13 @@ describe("Create Review Use Case", () => {
         content: "Second review try.",
       })
     ).rejects.toBeInstanceOf(ReviewAlreadyExistsError);
+  });
+
+  it("should reject a fractional rating", async () => {
+    await expect(
+      sut.execute({ userId: randomUUID(), tmdbId: "550", mediaType: "movie", rating: 4.5 })
+    ).rejects.toThrow();
+    expect(reviewsRepository.items).toHaveLength(0);
   });
 
   it("should validate rating range limits (1-5)", async () => {

@@ -1,4 +1,5 @@
 import { MovieDetails, MovieService, SearchMovieResult } from "../../domain/services/movie-service.js";
+import { MediaType } from "../../domain/value-objects.js";
 
 export class MockMovieService implements MovieService {
   async searchMovies(query: string): Promise<SearchMovieResult[]> {
@@ -11,7 +12,7 @@ export class MockMovieService implements MovieService {
     return mockMovies.filter((movie) => movie.title.toLowerCase().includes(query.toLowerCase()));
   }
 
-  async getMovieDetails(id: string, mediaType: "movie" | "tv"): Promise<MovieDetails | null> {
+  async getMovieDetails(id: string, mediaType: MediaType): Promise<MovieDetails | null> {
     if (id === "550" && mediaType === "movie") {
       return {
         id: "550",
