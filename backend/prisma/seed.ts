@@ -10,7 +10,7 @@ const prisma = new PrismaClient();
 const BADGES = [
   { name: "Rookie", description: "Publicou sua primeira crítica." },
   { name: "Prestige", description: "Já soma 3 críticas no RatingFlix." },
-  { name: "Forrest", description: "5 críticas publicadas — está pegando ritmo." },
+  { name: "Forrest", description: "5 críticas e as primeiras reações da comunidade." },
   { name: "Matrix", description: "8 críticas e reputação em alta." },
   { name: "Morpheus", description: "12 críticas, incluindo atividade recente." },
   { name: "Neo", description: "20 críticas e pelo menos 10 votos recebidos." },

@@ -19,6 +19,7 @@ import { GetMyReviewUseCase } from "./domain/use-cases/get-my-review.js";
 import { GetUserFeedUseCase } from "./domain/use-cases/get-user-feed.js";
 import { GetUserProfileUseCase } from "./domain/use-cases/get-user-profile.js";
 import { RecalculateUserGamificationUseCase } from "./domain/use-cases/recalculate-user-gamification.js";
+import { RefreshActivityBadgesUseCase } from "./domain/use-cases/refresh-activity-badges.js";
 import { RegisterUserUseCase } from "./domain/use-cases/register-user.js";
 import { SearchMoviesUseCase } from "./domain/use-cases/search-movies.js";
 import { UpdateReviewUseCase } from "./domain/use-cases/update-review.js";
@@ -74,6 +75,7 @@ export function makeUseCases(deps: Dependencies) {
   );
 
   return {
+    refreshActivityBadges: new RefreshActivityBadgesUseCase(deps.userBadgesRepository, recalculateUserGamification),
     registerUser: new RegisterUserUseCase(deps.usersRepository, deps.passwordHasher),
     authenticateUser: new AuthenticateUserUseCase(deps.usersRepository, deps.passwordHasher, deps.tokenService),
     createReview: new CreateReviewUseCase(
