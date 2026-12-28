@@ -13,8 +13,8 @@ datasource db {
 
 model User {
   id           String   @id @default(uuid())
-  username     String   @unique
-  email        String   @unique
+  username     String   @unique @db.Citext
+  email        String   @unique @db.Citext
   passwordHash String   @map("password_hash")
   avatarUrl    String?  @map("avatar_url")
   createdAt    DateTime @default(now()) @map("created_at")
@@ -47,7 +47,8 @@ model Review {
   votes Vote[]
 
   @@unique([userId, tmdbId, mediaType])
-  @@index([tmdbId])
+  @@index([tmdbId, mediaType, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)])
   @@map("reviews")
 }
 
@@ -62,6 +63,7 @@ model Vote {
   review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
 
   @@unique([userId, reviewId])
+  @@index([reviewId])
   @@map("votes")
 }
 
@@ -74,6 +76,7 @@ model Follow {
   following User @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
 
   @@id([followerId, followingId])
+  @@index([followingId])
   @@map("follows")
 }
 
@@ -97,5 +100,6 @@ model UserBadge {
   badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
 
   @@id([userId, badgeId])
+  @@index([badgeId])
   @@map("user_badges")
 }
