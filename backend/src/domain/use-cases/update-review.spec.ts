@@ -5,20 +5,22 @@ import { InMemoryReviewsRepository } from "../../test/repositories/in-memory-rev
 import { Review } from "../entities/review.js";
 import { ReviewNotFoundError } from "../errors/review-not-found-error.js";
 import { NotReviewOwnerError } from "../errors/not-review-owner-error.js";
+import { NOW } from "../../test/services/fixed-clock.js";
 
+const EDITED_AT = new Date("2026-02-01T12:00:00.000Z");
 let reviewsRepository: InMemoryReviewsRepository;
 let sut: UpdateReviewUseCase;
 
 describe("Update Review Use Case", () => {
   beforeEach(() => {
     reviewsRepository = new InMemoryReviewsRepository();
-    sut = new UpdateReviewUseCase(reviewsRepository);
+    sut = new UpdateReviewUseCase(reviewsRepository, () => EDITED_AT);
   });
 
   it("should let the author edit rating and content", async () => {
     const authorId = randomUUID();
     const review = await reviewsRepository.create(
-      new Review({ userId: authorId, tmdbId: "550", mediaType: "movie", rating: 3, content: "Meh." })
+      new Review({ userId: authorId, tmdbId: "550", mediaType: "movie", rating: 3, content: "Meh.", createdAt: NOW })
     );
 
     const { review: updated } = await sut.execute({
@@ -30,14 +32,15 @@ describe("Update Review Use Case", () => {
 
     expect(updated.rating).toBe(5);
     expect(updated.content).toBe("Actually, this is a masterpiece.");
-    expect(updated.updatedAt.getTime()).toBeGreaterThanOrEqual(updated.createdAt.getTime());
+    expect(updated.createdAt).toEqual(NOW);
+    expect(updated.updatedAt).toEqual(EDITED_AT);
   });
 
   it("should not let another user edit someone else's review", async () => {
     const authorId = randomUUID();
     const otherUserId = randomUUID();
     const review = await reviewsRepository.create(
-      new Review({ userId: authorId, tmdbId: "550", mediaType: "movie", rating: 3 })
+      new Review({ userId: authorId, tmdbId: "550", mediaType: "movie", rating: 3, createdAt: NOW })
     );
 
     await expect(
@@ -48,7 +51,7 @@ describe("Update Review Use Case", () => {
   it("should reject a fractional rating", async () => {
     const userId = randomUUID();
     const review = await reviewsRepository.create(
-      new Review({ userId, tmdbId: "550", mediaType: "movie", rating: 3 })
+      new Review({ userId, tmdbId: "550", mediaType: "movie", rating: 3, createdAt: NOW })
     );
 
     await expect(sut.execute({ reviewId: review.id, userId, rating: 4.5 })).rejects.toThrow();

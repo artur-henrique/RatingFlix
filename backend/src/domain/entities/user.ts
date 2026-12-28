@@ -4,7 +4,7 @@ export interface UserProps {
   email: string;
   passwordHash: string;
   avatarUrl?: string | null;
-  createdAt?: Date;
+  createdAt: Date;
 }
 
 import { randomUUID } from "node:crypto";
@@ -19,7 +19,7 @@ export class User {
       email: props.email,
       passwordHash: props.passwordHash,
       avatarUrl: props.avatarUrl ?? null,
-      createdAt: props.createdAt ?? new Date(),
+      createdAt: props.createdAt,
     };
   }
 

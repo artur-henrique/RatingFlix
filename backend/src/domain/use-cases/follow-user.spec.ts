@@ -6,6 +6,7 @@ import { InMemoryUsersRepository } from "../../test/repositories/in-memory-users
 import { User } from "../entities/user.js";
 import { SelfFollowingError } from "../errors/self-following-error.js";
 import { UserNotFoundError } from "../errors/user-not-found-error.js";
+import { NOW } from "../../test/services/fixed-clock.js";
 
 let followsRepository: InMemoryFollowsRepository;
 let usersRepository: InMemoryUsersRepository;
@@ -20,10 +21,10 @@ describe("Follow User Use Case", () => {
 
   it("should follow another user", async () => {
     const follower = await usersRepository.create(
-      new User({ username: "follower", email: "follower@example.com", passwordHash: "hash" })
+      new User({ username: "follower", email: "follower@example.com", passwordHash: "hash", createdAt: NOW })
     );
     const critic = await usersRepository.create(
-      new User({ username: "critic", email: "critic@example.com", passwordHash: "hash" })
+      new User({ username: "critic", email: "critic@example.com", passwordHash: "hash", createdAt: NOW })
     );
 
     const result = await sut.execute({ followerId: follower.id, followingId: critic.id });
@@ -34,10 +35,10 @@ describe("Follow User Use Case", () => {
 
   it("should unfollow when already following (toggle)", async () => {
     const follower = await usersRepository.create(
-      new User({ username: "follower", email: "follower@example.com", passwordHash: "hash" })
+      new User({ username: "follower", email: "follower@example.com", passwordHash: "hash", createdAt: NOW })
     );
     const critic = await usersRepository.create(
-      new User({ username: "critic", email: "critic@example.com", passwordHash: "hash" })
+      new User({ username: "critic", email: "critic@example.com", passwordHash: "hash", createdAt: NOW })
     );
 
     await sut.execute({ followerId: follower.id, followingId: critic.id });
@@ -49,7 +50,7 @@ describe("Follow User Use Case", () => {
 
   it("should not allow a user to follow themselves", async () => {
     const user = await usersRepository.create(
-      new User({ username: "artur", email: "artur@example.com", passwordHash: "hash" })
+      new User({ username: "artur", email: "artur@example.com", passwordHash: "hash", createdAt: NOW })
     );
 
     await expect(sut.execute({ followerId: user.id, followingId: user.id })).rejects.toBeInstanceOf(
@@ -59,7 +60,7 @@ describe("Follow User Use Case", () => {
 
   it("should throw when the user to follow does not exist", async () => {
     const follower = await usersRepository.create(
-      new User({ username: "follower", email: "follower@example.com", passwordHash: "hash" })
+      new User({ username: "follower", email: "follower@example.com", passwordHash: "hash", createdAt: NOW })
     );
 
     await expect(

@@ -9,6 +9,7 @@ import { InMemoryVotesRepository } from "../../test/repositories/in-memory-votes
 import { SilentLogger } from "../../test/services/silent-logger.js";
 import { RecalculateUserGamificationUseCase } from "./recalculate-user-gamification.js";
 import { RefreshActivityBadgesUseCase } from "./refresh-activity-badges.js";
+import { NOW, fixedClock } from "../../test/services/fixed-clock.js";
 
 describe("Refresh Activity Badges Use Case", () => {
   it("should remove activity badges from users who stopped publishing", async () => {
@@ -20,7 +21,8 @@ describe("Refresh Activity Badges Use Case", () => {
       new InMemoryVotesRepository(reviewsRepository),
       badgesRepository,
       userBadgesRepository,
-      new SilentLogger()
+      new SilentLogger(),
+      fixedClock
     );
     const sut = new RefreshActivityBadgesUseCase(reviewsRepository, userBadgesRepository, recalculate);
 
@@ -43,13 +45,14 @@ describe("Refresh Activity Badges Use Case", () => {
       new InMemoryVotesRepository(reviewsRepository),
       badgesRepository,
       userBadgesRepository,
-      new SilentLogger()
+      new SilentLogger(),
+      fixedClock
     );
     const sut = new RefreshActivityBadgesUseCase(reviewsRepository, userBadgesRepository, recalculate, 2);
     await badgesRepository.create(new Badge({ name: "Rookie", description: "", iconUrl: "" }));
     const authors = [randomUUID(), randomUUID(), randomUUID()];
     for (const userId of authors) {
-      await reviewsRepository.create(new Review({ userId, tmdbId: "550", mediaType: "movie", rating: 5 }));
+      await reviewsRepository.create(new Review({ userId, tmdbId: "550", mediaType: "movie", rating: 5, createdAt: NOW }));
     }
 
     await sut.execute();

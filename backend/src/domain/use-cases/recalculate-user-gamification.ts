@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ReviewsRepository } from "../repositories/reviews-repository.js";
 import { VotesRepository } from "../repositories/votes-repository.js";
 import { BadgesRepository } from "../repositories/badges-repository.js";
+import { Clock } from "../services/clock.js";
 import { Logger } from "../services/logger.js";
 import { UserBadgesRepository } from "../repositories/user-badges-repository.js";
 
@@ -50,7 +51,8 @@ export class RecalculateUserGamificationUseCase {
     private votesRepository: VotesRepository,
     private badgesRepository: BadgesRepository,
     private userBadgesRepository: UserBadgesRepository,
-    private logger: Logger
+    private logger: Logger,
+    private clock: Clock
   ) {}
 
   // Para quem acabou de salvar uma review ou um voto: badges são derivados e
@@ -68,7 +70,7 @@ export class RecalculateUserGamificationUseCase {
     const { userId } = recalculateUserGamificationSchema.parse(request);
 
     // 1. Count the user's reviews: all of them, and those in the last 30 days
-    const thirtyDaysAgo = new Date();
+    const thirtyDaysAgo = new Date(this.clock());
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
     const totalReviews = await this.reviewsRepository.countByUserId(userId);

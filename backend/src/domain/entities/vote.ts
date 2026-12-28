@@ -5,7 +5,7 @@ export interface VoteProps {
   userId: string;
   reviewId: string;
   type: "upvote" | "downvote";
-  createdAt?: Date;
+  createdAt: Date;
 }
 
 export class Vote {
@@ -17,7 +17,7 @@ export class Vote {
       userId: props.userId,
       reviewId: props.reviewId,
       type: props.type,
-      createdAt: props.createdAt ?? new Date(),
+      createdAt: props.createdAt,
     };
   }
 

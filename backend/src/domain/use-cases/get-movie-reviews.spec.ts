@@ -7,6 +7,7 @@ import { InMemoryVotesRepository } from "../../test/repositories/in-memory-votes
 import { User } from "../entities/user.js";
 import { Review } from "../entities/review.js";
 import { Vote } from "../entities/vote.js";
+import { NOW } from "../../test/services/fixed-clock.js";
 
 let usersRepository: InMemoryUsersRepository;
 let reviewsRepository: InMemoryReviewsRepository;
@@ -23,12 +24,12 @@ describe("Get Movie Reviews Use Case", () => {
 
   it("should return only reviews for the requested movie and media type, with author info", async () => {
     const user = await usersRepository.create(
-      new User({ username: "artur", email: "artur@example.com", passwordHash: "hash" })
+      new User({ username: "artur", email: "artur@example.com", passwordHash: "hash", createdAt: NOW })
     );
 
-    await reviewsRepository.create(new Review({ userId: user.id, tmdbId: "550", mediaType: "movie", rating: 5 }));
-    await reviewsRepository.create(new Review({ userId: user.id, tmdbId: "550", mediaType: "tv", rating: 4 })); // different media type, should not match
-    await reviewsRepository.create(new Review({ userId: user.id, tmdbId: "999", mediaType: "movie", rating: 3 })); // different movie, should not match
+    await reviewsRepository.create(new Review({ userId: user.id, tmdbId: "550", mediaType: "movie", rating: 5, createdAt: NOW }));
+    await reviewsRepository.create(new Review({ userId: user.id, tmdbId: "550", mediaType: "tv", rating: 4, createdAt: NOW })); // different media type, should not match
+    await reviewsRepository.create(new Review({ userId: user.id, tmdbId: "999", mediaType: "movie", rating: 3, createdAt: NOW })); // different movie, should not match
 
     const result = await sut.execute({ tmdbId: "550", mediaType: "movie", page: 1, perPage: 10 });
 
@@ -40,7 +41,7 @@ describe("Get Movie Reviews Use Case", () => {
   it("should paginate results", async () => {
     // Um autor por crítica: o banco não aceita duas do mesmo título por pessoa.
     for (let i = 1; i <= 5; i++) {
-      await reviewsRepository.create(new Review({ userId: randomUUID(), tmdbId: "550", mediaType: "movie", rating: 4 }));
+      await reviewsRepository.create(new Review({ userId: randomUUID(), tmdbId: "550", mediaType: "movie", rating: 4, createdAt: NOW }));
     }
 
     const firstPage = await sut.execute({ tmdbId: "550", mediaType: "movie", page: 1, perPage: 2 });
@@ -54,16 +55,16 @@ describe("Get Movie Reviews Use Case", () => {
 
   it("should include vote counts and the requester's own vote per review", async () => {
     const author = await usersRepository.create(
-      new User({ username: "artur", email: "artur@example.com", passwordHash: "hash" })
+      new User({ username: "artur", email: "artur@example.com", passwordHash: "hash", createdAt: NOW })
     );
     const voter = await usersRepository.create(
-      new User({ username: "maria", email: "maria@example.com", passwordHash: "hash" })
+      new User({ username: "maria", email: "maria@example.com", passwordHash: "hash", createdAt: NOW })
     );
 
     const review = await reviewsRepository.create(
-      new Review({ userId: author.id, tmdbId: "550", mediaType: "movie", rating: 5 })
+      new Review({ userId: author.id, tmdbId: "550", mediaType: "movie", rating: 5, createdAt: NOW })
     );
-    await votesRepository.save(new Vote({ userId: voter.id, reviewId: review.id, type: "upvote" }));
+    await votesRepository.save(new Vote({ userId: voter.id, reviewId: review.id, type: "upvote", createdAt: NOW }));
 
     const asVoter = await sut.execute({
       tmdbId: "550",

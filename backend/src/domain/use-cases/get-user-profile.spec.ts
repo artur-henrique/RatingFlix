@@ -11,6 +11,7 @@ import { Review } from "../entities/review.js";
 import { Vote } from "../entities/vote.js";
 import { Badge } from "../entities/badge.js";
 import { UserNotFoundError } from "../errors/user-not-found-error.js";
+import { NOW } from "../../test/services/fixed-clock.js";
 
 let usersRepository: InMemoryUsersRepository;
 let reviewsRepository: InMemoryReviewsRepository;
@@ -43,17 +44,17 @@ describe("Get User Profile Use Case", () => {
 
   it("should return the public profile with score, badges and paginated reviews", async () => {
     const user = await usersRepository.create(
-      new User({ username: "artur", email: "artur@example.com", passwordHash: "hash" })
+      new User({ username: "artur", email: "artur@example.com", passwordHash: "hash", createdAt: NOW })
     );
 
     for (let i = 1; i <= 3; i++) {
       await reviewsRepository.create(
-        new Review({ userId: user.id, tmdbId: `movie-${i}`, mediaType: "movie", rating: 5 })
+        new Review({ userId: user.id, tmdbId: `movie-${i}`, mediaType: "movie", rating: 5, createdAt: NOW })
       );
     }
 
     await votesRepository.save(
-      new Vote({ userId: "someone-else", reviewId: reviewsRepository.items[0].id, type: "upvote" })
+      new Vote({ userId: "someone-else", reviewId: reviewsRepository.items[0].id, type: "upvote", createdAt: NOW })
     );
 
     const badge = await badgesRepository.create(
@@ -72,10 +73,10 @@ describe("Get User Profile Use Case", () => {
 
   it("should report isFollowing based on who is asking", async () => {
     const user = await usersRepository.create(
-      new User({ username: "artur", email: "artur@example.com", passwordHash: "hash" })
+      new User({ username: "artur", email: "artur@example.com", passwordHash: "hash", createdAt: NOW })
     );
     const follower = await usersRepository.create(
-      new User({ username: "maria", email: "maria@example.com", passwordHash: "hash" })
+      new User({ username: "maria", email: "maria@example.com", passwordHash: "hash", createdAt: NOW })
     );
     await followsRepository.follow(follower.id, user.id);
 

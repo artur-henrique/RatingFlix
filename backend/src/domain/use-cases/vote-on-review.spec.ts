@@ -9,6 +9,7 @@ import { InMemoryBadgesRepository } from "../../test/repositories/in-memory-badg
 import { InMemoryUserBadgesRepository } from "../../test/repositories/in-memory-user-badges-repository.js";
 import { Review } from "../entities/review.js";
 import { SelfVotingError } from "../errors/self-voting-error.js";
+import { NOW, fixedClock } from "../../test/services/fixed-clock.js";
 
 let reviewsRepository: InMemoryReviewsRepository;
 let votesRepository: InMemoryVotesRepository;
@@ -28,9 +29,10 @@ describe("Vote On Review Use Case", () => {
       votesRepository,
       badgesRepository,
       userBadgesRepository,
-      new SilentLogger()
+      new SilentLogger(),
+      fixedClock
     );
-    sut = new VoteOnReviewUseCase(votesRepository, reviewsRepository, recalculateUserGamificationUseCase);
+    sut = new VoteOnReviewUseCase(votesRepository, reviewsRepository, recalculateUserGamificationUseCase, fixedClock);
   });
 
   it("should register a new upvote on someone else's review", async () => {
@@ -38,7 +40,7 @@ describe("Vote On Review Use Case", () => {
     const voterId = randomUUID();
 
     const review = await reviewsRepository.create(
-      new Review({ userId: authorId, tmdbId: "550", mediaType: "movie", rating: 5 })
+      new Review({ userId: authorId, tmdbId: "550", mediaType: "movie", rating: 5, createdAt: NOW })
     );
 
     const result = await sut.execute({ userId: voterId, reviewId: review.id, type: "upvote" });
@@ -53,7 +55,7 @@ describe("Vote On Review Use Case", () => {
     const voterId = randomUUID();
 
     const review = await reviewsRepository.create(
-      new Review({ userId: authorId, tmdbId: "550", mediaType: "movie", rating: 5 })
+      new Review({ userId: authorId, tmdbId: "550", mediaType: "movie", rating: 5, createdAt: NOW })
     );
 
     await sut.execute({ userId: voterId, reviewId: review.id, type: "upvote" });
@@ -68,7 +70,7 @@ describe("Vote On Review Use Case", () => {
     const voterId = randomUUID();
 
     const review = await reviewsRepository.create(
-      new Review({ userId: authorId, tmdbId: "550", mediaType: "movie", rating: 5 })
+      new Review({ userId: authorId, tmdbId: "550", mediaType: "movie", rating: 5, createdAt: NOW })
     );
 
     await sut.execute({ userId: voterId, reviewId: review.id, type: "upvote" });
@@ -83,7 +85,7 @@ describe("Vote On Review Use Case", () => {
     const authorId = randomUUID();
 
     const review = await reviewsRepository.create(
-      new Review({ userId: authorId, tmdbId: "550", mediaType: "movie", rating: 5 })
+      new Review({ userId: authorId, tmdbId: "550", mediaType: "movie", rating: 5, createdAt: NOW })
     );
 
     await expect(sut.execute({ userId: authorId, reviewId: review.id, type: "upvote" })).rejects.toBeInstanceOf(
@@ -100,7 +102,7 @@ describe("Vote On Review Use Case", () => {
 
   it("should keep the vote when the gamification recalculation fails", async () => {
     const review = await reviewsRepository.create(
-      new Review({ userId: randomUUID(), tmdbId: "550", mediaType: "movie", rating: 5 })
+      new Review({ userId: randomUUID(), tmdbId: "550", mediaType: "movie", rating: 5, createdAt: NOW })
     );
     badgesRepository.findMany = async () => {
       throw new Error("database is down");
@@ -117,7 +119,7 @@ describe("Vote On Review Use Case", () => {
     const voterId = randomUUID();
 
     const review = await reviewsRepository.create(
-      new Review({ userId: authorId, tmdbId: "550", mediaType: "movie", rating: 5 })
+      new Review({ userId: authorId, tmdbId: "550", mediaType: "movie", rating: 5, createdAt: NOW })
     );
 
     await sut.execute({ userId: voterId, reviewId: review.id, type: "upvote" });

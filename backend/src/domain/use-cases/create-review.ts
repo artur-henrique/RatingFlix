@@ -5,6 +5,7 @@ import { ReviewsRepository } from "../repositories/reviews-repository.js";
 import { ReviewAlreadyExistsError } from "../errors/review-already-exists-error.js";
 import { RecalculateUserGamificationUseCase } from "./recalculate-user-gamification.js";
 import { MovieService } from "../services/movie-service.js";
+import { Clock } from "../services/clock.js";
 import { Logger } from "../services/logger.js";
 
 export const createReviewSchema = z.object({
@@ -26,7 +27,8 @@ export class CreateReviewUseCase {
     private reviewsRepository: ReviewsRepository,
     private recalculateUserGamificationUseCase: RecalculateUserGamificationUseCase,
     private movieService: MovieService,
-    private logger: Logger
+    private logger: Logger,
+    private clock: Clock
   ) {}
 
   async execute(request: CreateReviewRequest): Promise<CreateReviewResponse> {
@@ -65,6 +67,7 @@ export class CreateReviewUseCase {
       content: data.content,
       movieTitle,
       moviePosterPath,
+      createdAt: this.clock(),
     });
 
     await this.reviewsRepository.create(review);
