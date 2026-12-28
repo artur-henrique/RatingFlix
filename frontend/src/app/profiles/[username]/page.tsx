@@ -6,6 +6,7 @@ import { FollowButton } from "@/features/social/follow-button";
 import { Pagination } from "@/components/shared/pagination";
 import { getTotalPages } from "@/lib/pagination";
 import { parsePage, type SearchParam } from "@/lib/search-params";
+import { visitorHeaders } from "@/lib/visitor-headers";
 
 interface ProfilePageProps {
   params: Promise<{ username: string }>;
@@ -16,7 +17,7 @@ export default async function ProfilePage({ params, searchParams }: ProfilePageP
   const { username } = await params;
   const page = parsePage((await searchParams).page);
 
-  const { profile, reviews } = await getUserProfile(username, page).catch((err) => {
+  const { profile, reviews } = await getUserProfile(username, page, null, await visitorHeaders()).catch((err) => {
     if (err instanceof ApiError && err.status === 404) {
       notFound();
     }

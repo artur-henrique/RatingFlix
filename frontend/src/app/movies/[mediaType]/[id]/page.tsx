@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Poster } from "@/components/shared/poster";
 import { getMovieDetails } from "@/features/catalog/api";
 import { ApiError } from "@/lib/api-client";
+import { visitorHeaders } from "@/lib/visitor-headers";
 import type { MediaType } from "@/features/catalog/types";
 import { ReviewsSection } from "@/features/reviews/reviews-section";
 
@@ -19,7 +20,7 @@ export default async function MovieDetailsPage({ params }: MovieDetailsPageProps
     notFound();
   }
 
-  const movie = await getMovieDetails(mediaType as MediaType, id)
+  const movie = await getMovieDetails(mediaType as MediaType, id, await visitorHeaders())
     .then((response) => response.movie)
     .catch((err) => {
       if (err instanceof ApiError && INVALID_TITLE_STATUSES.includes(err.status)) {

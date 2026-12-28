@@ -1,5 +1,6 @@
 import { searchMovies } from "@/features/catalog/api";
 import { getFirst, type SearchParam } from "@/lib/search-params";
+import { visitorHeaders } from "@/lib/visitor-headers";
 import { MovieCard } from "@/components/shared/movie-card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const { query } = await searchParams;
   const trimmedQuery = getFirst(query)?.trim() ?? "";
 
-  const results = trimmedQuery ? (await searchMovies(trimmedQuery)).movies : [];
+  const results = trimmedQuery ? (await searchMovies(trimmedQuery, await visitorHeaders())).movies : [];
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-8">

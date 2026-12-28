@@ -186,6 +186,32 @@ describe("HTTP API", () => {
       expect((await from("10.0.0.2")).statusCode).toBe(200);
       expect((await from("10.0.0.1")).statusCode).toBe(429);
     });
+
+    describe("requests made by the frontend server", () => {
+      const ssrSecret = "a-secret-shared-with-the-frontend";
+      const visit = (app: ReturnType<typeof makeTestApp>["app"], ip: string, secret?: string) =>
+        app.inject({ url: "/", headers: { "x-visitor-ip": ip, ...(secret && { "x-ssr-secret": secret }) } });
+
+      it("should count each visitor separately", async () => {
+        const { app } = makeTestApp({}, { ssrSecret, rateLimitMax: 1 });
+
+        expect((await visit(app, "1.1.1.1", ssrSecret)).statusCode).toBe(200);
+        expect((await visit(app, "2001:db8::1", ssrSecret)).statusCode).toBe(200);
+        expect((await visit(app, "1.1.1.1", ssrSecret)).statusCode).toBe(429);
+      });
+
+      it.each([
+        ["without the secret", ssrSecret, undefined, "2.2.2.2"],
+        ["with a wrong secret", ssrSecret, "wrong", "2.2.2.2"],
+        ["when the API has no secret", undefined, "anything", "2.2.2.2"],
+        ["when it is not an IP", ssrSecret, ssrSecret, "not-an-ip"],
+      ])("should ignore the visitor address %s", async (_case, configured, sent, ip) => {
+        const { app } = makeTestApp({}, { ssrSecret: configured, rateLimitMax: 1 });
+
+        expect((await app.inject("/")).statusCode).toBe(200);
+        expect((await visit(app, ip, sent)).statusCode).toBe(429);
+      });
+    });
   });
 
   describe("reviews", () => {
