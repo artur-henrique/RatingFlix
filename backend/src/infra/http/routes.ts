@@ -15,6 +15,10 @@ import { UpdateReviewController } from "./controllers/update-review-controller.j
 import { VoteOnReviewController } from "./controllers/vote-on-review-controller.js";
 import { makeAuthenticate, makeAuthenticateOptional } from "./middlewares/authenticate.js";
 
+// Bem abaixo do limite geral: são as rotas que permitem adivinhar senhas e
+// criar contas em massa, e cada chamada custa um cálculo de bcrypt.
+const CREDENTIALS_RATE_LIMIT = { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } };
+
 interface RoutesOptions {
   useCases: UseCases;
   tokenService: TokenService;
@@ -24,8 +28,12 @@ export async function appRoutes(app: FastifyInstance, { useCases, tokenService }
   const optionalAuth = { preHandler: [makeAuthenticateOptional(tokenService)] };
   const requiredAuth = { preHandler: [makeAuthenticate(tokenService)] };
 
-  app.post("/users", new RegisterUserController(useCases.registerUser).handle);
-  app.post("/sessions", new AuthenticateUserController(useCases.authenticateUser).handle);
+  app.get("/", async () => {
+    return { message: "Welcome to RatingFlix API! 🍿" };
+  });
+
+  app.post("/users", CREDENTIALS_RATE_LIMIT, new RegisterUserController(useCases.registerUser).handle);
+  app.post("/sessions", CREDENTIALS_RATE_LIMIT, new AuthenticateUserController(useCases.authenticateUser).handle);
 
   // Public routes (authentication optional: logged-in requests get extra
   // fields like isFollowing / votes.myVote, anonymous requests still work)

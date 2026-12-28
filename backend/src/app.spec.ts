@@ -89,6 +89,28 @@ describe("HTTP API", () => {
     });
   });
 
+  describe("rate limit", () => {
+    it("should block repeated sign-in attempts", async () => {
+      const { app } = makeTestApp();
+      const attempt = () => app.inject({ method: "POST", url: "/sessions", payload: account });
+
+      for (let i = 0; i < 10; i++) {
+        expect((await attempt()).statusCode).toBe(400);
+      }
+
+      expect((await attempt()).statusCode).toBe(429);
+    });
+
+    it("should count clients behind a trusted proxy separately", async () => {
+      const { app } = makeTestApp({}, { trustProxyHops: 1, rateLimitMax: 1 });
+      const from = (ip: string) => app.inject({ url: "/", headers: { "x-forwarded-for": ip } });
+
+      expect((await from("10.0.0.1")).statusCode).toBe(200);
+      expect((await from("10.0.0.2")).statusCode).toBe(200);
+      expect((await from("10.0.0.1")).statusCode).toBe(429);
+    });
+  });
+
   describe("reviews", () => {
     it("should create, edit and delete a review", async () => {
       const { app, signIn } = makeTestApp();

@@ -1,4 +1,4 @@
-import { buildApp } from "../app.js";
+import { AppOptions, buildApp } from "../app.js";
 import { Dependencies } from "../container.js";
 import { User } from "../domain/entities/user.js";
 import { BcryptPasswordHasher } from "../infra/services/bcrypt-password-hasher.js";
@@ -15,7 +15,7 @@ import { SilentLogger } from "./services/silent-logger.js";
 const MINIMUM_BCRYPT_COST = 4;
 
 // A API inteira (rotas, autenticação, erros) sobre repositórios em memória.
-export function makeTestApp(overrides: Partial<Dependencies> = {}) {
+export function makeTestApp(overrides: Partial<Dependencies> = {}, options: Partial<AppOptions> = {}) {
   const usersRepository = new InMemoryUsersRepository();
   const reviewsRepository = new InMemoryReviewsRepository(usersRepository);
   const badgesRepository = new InMemoryBadgesRepository();
@@ -41,5 +41,7 @@ export function makeTestApp(overrides: Partial<Dependencies> = {}) {
     return { user, headers: { authorization: `Bearer ${tokenService.sign(user)}` } };
   }
 
-  return { app: buildApp({ ...deps, ...overrides }, { frontendUrl: "http://localhost:3000" }), deps, signIn };
+  const app = buildApp({ ...deps, ...overrides }, { frontendUrl: "http://localhost:3000", ...options });
+
+  return { app, deps, signIn };
 }

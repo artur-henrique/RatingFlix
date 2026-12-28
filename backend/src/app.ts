@@ -1,12 +1,16 @@
 import cors from "@fastify/cors";
+import rateLimit from "@fastify/rate-limit";
 import { fastify, FastifyInstance, FastifyServerOptions } from "fastify";
 import { Dependencies, makeUseCases } from "./container.js";
 import { errorHandler } from "./infra/http/error-handler.js";
 import { appRoutes } from "./infra/http/routes.js";
 
-interface AppOptions {
+const DEFAULT_RATE_LIMIT = 300;
+
+export interface AppOptions {
   frontendUrl: string;
   trustProxyHops?: number;
+  rateLimitMax?: number;
   logger?: FastifyServerOptions["logger"];
 }
 
@@ -29,11 +33,9 @@ export function buildApp(deps: Dependencies, options: AppOptions): FastifyInstan
     methods: ["GET", "POST", "PUT", "DELETE"],
   });
 
-  app.register(appRoutes, { useCases: makeUseCases(deps), tokenService: deps.tokenService });
+  app.register(rateLimit, { max: options.rateLimitMax ?? DEFAULT_RATE_LIMIT, timeWindow: "1 minute" });
 
-  app.get("/", async () => {
-    return { message: "Welcome to RatingFlix API! 🍿" };
-  });
+  app.register(appRoutes, { useCases: makeUseCases(deps), tokenService: deps.tokenService });
 
   return app;
 }

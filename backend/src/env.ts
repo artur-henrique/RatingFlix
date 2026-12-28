@@ -13,6 +13,9 @@ const envSchema = z
     JWT_SECRET: z.string().min(16, "Must have at least 16 characters"),
     TMDB_API_BEARER_TOKEN: z.string().min(1),
     FRONTEND_URL: z.string().url().default("http://localhost:3000"),
+    // Requisições por minuto, por IP. O servidor do Next.js conta como um único
+    // IP para todas as páginas que ele renderiza: aumente conforme o tráfego.
+    RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(300),
     // Quantos proxies confiáveis ficam na frente da API. Sem isso, atrás de um
     // proxy, todos os clientes teriam o mesmo IP para o limite de requisições.
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).optional(),

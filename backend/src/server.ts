@@ -8,6 +8,7 @@ async function start() {
   const app = buildApp(makeDependencies(env), {
     frontendUrl: env.FRONTEND_URL,
     trustProxyHops: env.TRUST_PROXY_HOPS,
+    rateLimitMax: env.RATE_LIMIT_MAX,
     logger: true,
   });
 
