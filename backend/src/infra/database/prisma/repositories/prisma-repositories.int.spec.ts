@@ -35,6 +35,15 @@ describe("Prisma repositories", () => {
 
   afterAll(() => prisma.$disconnect());
 
+  // Tabela nova sem RLS fica aberta a quem tiver a chave pública do Supabase.
+  it("should have row level security enabled on every table", async () => {
+    const unprotected = await prisma.$queryRaw`
+      SELECT relname::text AS "table" FROM pg_class
+      WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p') AND NOT relrowsecurity`;
+
+    expect(unprotected).toEqual([]);
+  });
+
   it("should find accounts regardless of case, without treating _ as a wildcard", async () => {
     await createUser("Ana_B");
 
