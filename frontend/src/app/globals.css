@@ -4,6 +4,9 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* O navegador usa cores escuras no que ele mesmo desenha: preenchimento
+     automático, barra de rolagem. */
+  color-scheme: dark;
   --radius: 0.625rem;
   --background: oklch(0.1 0.02 265);
   --foreground: oklch(0.985 0 0);
