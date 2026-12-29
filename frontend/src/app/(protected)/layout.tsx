@@ -4,10 +4,8 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/auth-context";
 
-// Guard client-side, não Next.js Middleware: o Middleware roda no Edge,
-// antes de qualquer render, e só enxerga cookies — nunca localStorage.
-// Como o token vive em localStorage (ADR-002), só um componente que roda
-// no navegador consegue checar a sessão.
+// Só decide o que mostrar: quem protege os dados é o backend, que confere o
+// token a cada requisição.
 export default function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const { status } = useAuth();
   const router = useRouter();

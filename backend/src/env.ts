@@ -26,8 +26,8 @@ const envSchema = z
         .transform((url) => new URL(url).origin)
         .optional()
     ),
-    // Requisições por minuto, por IP. Sem SSR_SECRET, o servidor do Next.js conta
-    // como um único IP para todas as páginas que ele renderiza.
+    // Requisições por minuto, por IP. Sem SSR_SECRET, todos os visitantes do site
+    // contam como um só: os pedidos deles chegam pelo servidor do Next.js.
     RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(300),
     // Quantos proxies confiáveis ficam na frente da API. Sem isso, atrás de um
     // proxy, todos os clientes teriam o mesmo IP para o limite de requisições.

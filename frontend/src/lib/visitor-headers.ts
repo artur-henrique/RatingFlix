@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 
 /**
- * Só para Server Components: diz à API quem está visitando a página, para o
+ * Só no servidor: diz à API quem está visitando o site, para o
  * limite de requisições contar por visitante e não pelo IP do servidor do
  * Next.js. O segredo não tem o prefixo NEXT_PUBLIC_, então nunca chega ao
  * navegador.

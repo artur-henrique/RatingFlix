@@ -36,20 +36,17 @@ describe("getMovieReviews", () => {
 });
 
 describe("createReview", () => {
-  it("posts with the Authorization header", async () => {
+  it("posts", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(new Response(JSON.stringify({ review: mockReview }), { status: 201 }));
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await createReview(
-      { tmdbId: "603", mediaType: "movie", rating: 5, content: "Ótimo filme" },
-      "fake-token"
-    );
+      { tmdbId: "603", mediaType: "movie", rating: 5, content: "Ótimo filme" });
 
     expect(result.review).toEqual(mockReview);
     const [, options] = fetchMock.mock.calls[0];
-    expect(options.headers.Authorization).toBe("Bearer fake-token");
     expect(options.method).toBe("POST");
   });
 
@@ -62,7 +59,7 @@ describe("createReview", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     try {
-      await createReview({ tmdbId: "603", mediaType: "movie", rating: 5 }, "fake-token");
+      await createReview({ tmdbId: "603", mediaType: "movie", rating: 5 });
       expect.fail("should have thrown");
     } catch (err) {
       expect(err).toBeInstanceOf(ApiError);
@@ -78,7 +75,7 @@ describe("updateReview", () => {
       .mockResolvedValue(new Response(JSON.stringify({ review: mockReview }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    await updateReview("r1", { rating: 4, content: "Revi minha opinião" }, "fake-token");
+    await updateReview("r1", { rating: 4, content: "Revi minha opinião" });
 
     const [url, options] = fetchMock.mock.calls[0];
     expect(url).toContain("/reviews/r1");
@@ -91,7 +88,7 @@ describe("deleteReview", () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await deleteReview("r1", "fake-token");
+    const result = await deleteReview("r1");
 
     expect(result).toBeUndefined();
     const [, options] = fetchMock.mock.calls[0];
@@ -106,7 +103,7 @@ describe("voteOnReview", () => {
       .mockResolvedValue(new Response(JSON.stringify({ voted: true, type: "upvote" }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await voteOnReview("r1", "upvote", "fake-token");
+    const result = await voteOnReview("r1", "upvote");
 
     expect(result).toEqual({ voted: true, type: "upvote" });
     const [url, options] = fetchMock.mock.calls[0];
@@ -124,7 +121,7 @@ describe("voteOnReview", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     try {
-      await voteOnReview("r1", "upvote", "fake-token");
+      await voteOnReview("r1", "upvote");
       expect.fail("should have thrown");
     } catch (err) {
       expect(err).toBeInstanceOf(ApiError);

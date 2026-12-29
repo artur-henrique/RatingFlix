@@ -1,5 +1,5 @@
 import { apiFetch } from "@/lib/api-client";
-import type { AuthResponse, LoginPayload, RegisterPayload, RegisterResponse } from "./types";
+import type { LoginPayload, LoginResponse, RegisterPayload, RegisterResponse } from "./types";
 
 export function registerUser(payload: RegisterPayload) {
   return apiFetch<RegisterResponse>("/users", {
@@ -9,8 +9,12 @@ export function registerUser(payload: RegisterPayload) {
 }
 
 export function login(payload: LoginPayload) {
-  return apiFetch<AuthResponse>("/sessions", {
+  return apiFetch<LoginResponse>("/sessions", {
     method: "POST",
     body: payload,
   });
+}
+
+export function logout() {
+  return apiFetch<void>("/sessions", { method: "DELETE" });
 }

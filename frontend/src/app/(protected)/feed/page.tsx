@@ -5,14 +5,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/auth-context";
 import { getFeed } from "@/features/social/api";
 import { ReviewCard } from "@/features/reviews/review-card";
-import { requireToken } from "@/features/auth/require-token";
 import { keepPreviousPage, reviewKeys } from "@/features/reviews/review-queries";
 import { getTotalPages } from "@/lib/pagination";
 import { Pagination } from "@/components/shared/pagination";
 import { QueryErrorNotice } from "@/components/shared/query-error-notice";
 
 export default function FeedPage() {
-  const { user, token } = useAuth();
+  const { user } = useAuth();
   const [page, setPage] = useState(1);
 
   const feedKey = reviewKeys.feedPage(user?.id, page);
@@ -20,7 +19,7 @@ export default function FeedPage() {
   const { data, isLoading, isPlaceholderData, isError, refetch } = useQuery({
     queryKey: feedKey,
     placeholderData: keepPreviousPage(feedKey),
-    queryFn: () => getFeed(page, requireToken(token)),
+    queryFn: () => getFeed(page),
   });
 
   const reviews = data?.reviews;

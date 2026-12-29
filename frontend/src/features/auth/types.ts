@@ -17,9 +17,9 @@ export interface LoginPayload {
   password: string;
 }
 
-export interface AuthResponse {
+export interface LoginResponse {
   user: AuthUser;
-  token: string;
+  expiresAt: number; // em milissegundos, como Date.now()
 }
 
 export interface RegisterResponse {

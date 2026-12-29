@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AuthProvider } from "@/features/auth/auth-context";
+import { getStoredSession } from "@/features/auth/session-storage";
 import LoginPage from "./page";
 
 const pushMock = vi.fn();
@@ -24,7 +25,7 @@ describe("LoginPage", () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(
-        JSON.stringify({ user: { id: "1", username: "arthur" }, token: "jwt-token" }),
+        JSON.stringify({ user: { id: "1", username: "arthur" }, expiresAt: Date.now() + 60_000 }),
         { status: 200 }
       )
     );
@@ -41,7 +42,7 @@ describe("LoginPage", () => {
     await user.click(screen.getByRole("button", { name: "Entrar" }));
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/dashboard"));
-    expect(window.localStorage.getItem("ratingflix:token")).toBe("jwt-token");
+    expect(getStoredSession()).toContain("arthur");
   });
 
   it("mostra o erro em português quando as credenciais são inválidas", async () => {

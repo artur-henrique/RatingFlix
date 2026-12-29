@@ -4,8 +4,6 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
-import { useAuth } from "@/features/auth/auth-context";
-import { requireToken } from "@/features/auth/require-token";
 import { getErrorMessage } from "@/lib/error-messages";
 import { FormError } from "@/components/shared/form-error";
 import { StarRatingInput } from "@/components/shared/star-rating";
@@ -38,8 +36,6 @@ interface ReviewFormProps {
 }
 
 export function ReviewForm({ tmdbId, mediaType, existingReview, onSaved }: ReviewFormProps) {
-  const { token } = useAuth();
-
   const {
     control,
     register,
@@ -55,18 +51,17 @@ export function ReviewForm({ tmdbId, mediaType, existingReview, onSaved }: Revie
 
   const saveMutation = useMutation({
     mutationFn: async (values: ReviewFormValues) => {
-      const validToken = requireToken(token);
       const content = values.content?.trim() || undefined;
       if (existingReview) {
-        return updateReview(existingReview.id, { rating: values.rating, content }, validToken);
+        return updateReview(existingReview.id, { rating: values.rating, content });
       }
-      return createReview({ tmdbId, mediaType, rating: values.rating, content }, validToken);
+      return createReview({ tmdbId, mediaType, rating: values.rating, content });
     },
     onSuccess: onSaved,
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (reviewId: string) => deleteReview(reviewId, requireToken(token)),
+    mutationFn: async (reviewId: string) => deleteReview(reviewId),
     onSuccess: onSaved,
   });
 

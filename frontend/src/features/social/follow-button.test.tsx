@@ -1,10 +1,11 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getStoredSession } from "@/features/auth/session-storage";
 import { getUserProfile } from "@/features/profile/api";
 import type { ProfileResponse } from "@/features/profile/types";
 import { ApiError } from "@/lib/api-client";
-import { renderApp, signIn, TOKEN_KEY } from "@/test/session";
+import { renderApp, signIn } from "@/test/session";
 import { toggleFollow } from "./api";
 import { FollowButton } from "./follow-button";
 
@@ -57,6 +58,6 @@ describe("FollowButton", () => {
     renderButton();
 
     await vi.waitFor(() => expect(screen.queryByRole("button")).not.toBeInTheDocument());
-    expect(window.localStorage.getItem(TOKEN_KEY)).toBeNull();
+    expect(getStoredSession()).toBeNull();
   });
 });

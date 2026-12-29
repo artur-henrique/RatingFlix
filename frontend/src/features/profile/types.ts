@@ -15,8 +15,8 @@ export interface Profile {
   createdAt: string;
   score: number;
   badges: Badge[];
-  // null = ninguém autenticado pediu o perfil (a chamada SSR nunca manda
-  // token — ver FollowButton para como o estado real é obtido no cliente)
+  // null = ninguém autenticado pediu o perfil (a chamada SSR nunca
+  // identifica o visitante — ver FollowButton para como o estado real é obtido no cliente)
   isFollowing: boolean | null;
 }
 

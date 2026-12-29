@@ -4,7 +4,7 @@ import { FastifyRequest } from "fastify";
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
-// O Next.js busca várias páginas pelo próprio servidor: sem isto, todos os
+// Os pedidos do site chegam pelo servidor do Next.js: sem isto, todos os
 // visitantes dividiriam o limite do IP dele. O IP informado só vale junto com o
 // segredo, senão qualquer cliente inventaria um IP novo a cada requisição.
 export function makeRateLimitKey(ssrSecret?: string) {

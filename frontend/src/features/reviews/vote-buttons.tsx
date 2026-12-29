@@ -3,8 +3,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { FormError } from "@/components/shared/form-error";
-import { useAuth } from "@/features/auth/auth-context";
-import { requireToken } from "@/features/auth/require-token";
 import { getErrorMessage } from "@/lib/error-messages";
 import { cn } from "@/lib/utils";
 import { voteOnReview } from "./api";
@@ -46,11 +44,10 @@ interface VoteButtonsProps {
 // Os votos vêm sempre da query. Uma cópia em estado local ignoraria os dados
 // novos ao voltar para a tela, e o clique seguinte removeria o voto.
 export function VoteButtons({ reviewId, votes, canVote }: VoteButtonsProps) {
-  const { token } = useAuth();
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: async (type: VoteType) => voteOnReview(reviewId, type, requireToken(token)),
+    mutationFn: async (type: VoteType) => voteOnReview(reviewId, type),
     onSuccess: ({ type }) =>
       updateCachedVotes(queryClient, reviewId, (current) => applyVoteResult(current, type)),
   });

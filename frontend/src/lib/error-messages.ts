@@ -8,6 +8,7 @@ const MESSAGES_BY_CODE: Record<string, string> = {
   REVIEW_NOT_FOUND: "Esta crítica não existe mais.",
   SELF_VOTING: "Você não pode votar na sua própria crítica.",
   UNAUTHORIZED: "Sua sessão expirou. Entre novamente.",
+  API_UNAVAILABLE: "O RatingFlix está fora do ar. Tente de novo em instantes.",
   EXTERNAL_SERVICE_ERROR: "O catálogo de filmes está fora do ar. Tente de novo em instantes.",
 };
 

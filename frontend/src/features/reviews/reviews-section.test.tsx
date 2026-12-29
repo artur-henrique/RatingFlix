@@ -2,7 +2,8 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api-client";
-import { renderApp, signIn, TOKEN_KEY } from "@/test/session";
+import { renderApp, signIn } from "@/test/session";
+import { getStoredSession } from "@/features/auth/session-storage";
 import * as api from "./api";
 import { ReviewsSection } from "./reviews-section";
 import type { Review, ReviewWithAuthor } from "./types";
@@ -43,14 +44,13 @@ describe("ReviewsSection", () => {
     vi.mocked(api.getMyReview).mockResolvedValue({ review: null });
   });
 
-  it("identifies the reader, so their own vote comes back marked", async () => {
-    const token = signIn();
+  it("marks the vote of the reader", async () => {
+    signIn();
     mockList([reviewBy("maria", { upvotes: 1, downvotes: 0, myVote: "upvote" })]);
 
     renderSection();
 
     expect(await screen.findByRole("button", { name: "Votar a favor (1)", pressed: true })).toBeInTheDocument();
-    expect(api.getMovieReviews).toHaveBeenCalledWith("603", "movie", 1, token);
   });
 
   it("switches a vote without counting it twice", async () => {
@@ -115,7 +115,7 @@ describe("ReviewsSection", () => {
   });
 
   it("requires a rating, then publishes the review", async () => {
-    const token = signIn();
+    signIn();
     mockList([]);
     vi.mocked(api.createReview).mockResolvedValue({ review: myReview });
 
@@ -127,10 +127,12 @@ describe("ReviewsSection", () => {
     await userEvent.click(screen.getByRole("button", { name: "Publicar crítica" }));
 
     await waitFor(() =>
-      expect(api.createReview).toHaveBeenCalledWith(
-        { tmdbId: "603", mediaType: "movie", rating: 5, content: undefined },
-        token
-      )
+      expect(api.createReview).toHaveBeenCalledWith({
+        tmdbId: "603",
+        mediaType: "movie",
+        rating: 5,
+        content: undefined,
+      })
     );
   });
 
@@ -172,7 +174,7 @@ describe("ReviewsSection", () => {
     renderSection();
     await userEvent.click(await screen.findByRole("button", { name: "Votar a favor (0)" }));
 
-    await waitFor(() => expect(window.localStorage.getItem(TOKEN_KEY)).toBeNull());
+    await waitFor(() => expect(getStoredSession()).toBeNull());
   });
 
   it("keeps the pagination on screen while the next page loads", async () => {
