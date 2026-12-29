@@ -1,16 +1,10 @@
-// Fora do Docker, o mesmo endereço serve pros dois lados (backend e frontend
-// rodam ambos em "localhost", só em portas diferentes). Dentro do Docker
-// Compose, isso deixa de ser verdade: código rodando no servidor (Server
-// Components, dentro do container do frontend) precisa do nome do serviço
-// (`http://backend:3333`, resolvido pela rede interna do Compose), enquanto
-// código rodando no navegador do usuário (fora de qualquer container)
-// continua precisando de `http://localhost:3333` (a porta publicada pro
-// host). API_URL_INTERNAL só existe como variável de ambiente dentro do
-// container do frontend; fora do Docker, cai no mesmo valor de sempre.
-const API_URL =
-  typeof window === "undefined"
-    ? (process.env.API_URL_INTERNAL ?? process.env.NEXT_PUBLIC_API_URL)
-    : process.env.NEXT_PUBLIC_API_URL;
+// O navegador fala só com o próprio site, em /api, que repassa ao backend (ver
+// api-proxy.ts): assim o cookie de sessão é do mesmo site e o navegador o aceita.
+// No servidor, o backend é chamado direto. Dentro do Docker Compose ele atende
+// pelo nome do serviço (`http://backend:3333`), daí API_URL_INTERNAL; fora do
+// Docker, ela não existe e vale NEXT_PUBLIC_API_URL.
+export const API_URL =
+  typeof window === "undefined" ? (process.env.API_URL_INTERNAL ?? process.env.NEXT_PUBLIC_API_URL) : "/api";
 
 export class ApiError extends Error {
   status: number;
@@ -28,16 +22,14 @@ export class ApiError extends Error {
 
 interface ApiFetchOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
-  token?: string | null;
 }
 
 /**
- * Wrapper fino sobre fetch para chamar o backend do RatingFlix.
- * Não lê o token de nenhum storage global de propósito: quem chama decide
- * se e qual token enviar, o que mantém esta função pura e fácil de testar.
+ * Wrapper fino sobre fetch para chamar o backend do RatingFlix. No navegador, a
+ * sessão vai sozinha, no cookie.
  */
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
-  const { token, headers, body, ...rest } = options;
+  const { headers, body, ...rest } = options;
 
   const response = await fetch(`${API_URL}${path}`, {
     ...rest,
@@ -46,7 +38,6 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
       // (ex: DELETE), o Fastify tenta fazer parse de JSON vazio e quebra
       // com FST_ERR_CTP_EMPTY_JSON_BODY.
       ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...headers,
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,

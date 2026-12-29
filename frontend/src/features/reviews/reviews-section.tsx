@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/auth-context";
-import { requireToken } from "@/features/auth/require-token";
 import { Pagination } from "@/components/shared/pagination";
 import { QueryErrorNotice } from "@/components/shared/query-error-notice";
 import type { MediaType } from "@/features/catalog/types";
@@ -20,7 +19,7 @@ interface ReviewsSectionProps {
 }
 
 export function ReviewsSection({ tmdbId, mediaType }: ReviewsSectionProps) {
-  const { user, status, token } = useAuth();
+  const { user, status } = useAuth();
   const [page, setPage] = useState(1);
 
   const listKey = reviewKeys.moviePage(tmdbId, mediaType, user?.id, page);
@@ -28,7 +27,7 @@ export function ReviewsSection({ tmdbId, mediaType }: ReviewsSectionProps) {
   const listQuery = useQuery({
     queryKey: listKey,
     placeholderData: keepPreviousPage(listKey),
-    queryFn: () => getMovieReviews(tmdbId, mediaType, page, token),
+    queryFn: () => getMovieReviews(tmdbId, mediaType, page),
     enabled: status !== "loading",
   });
 
@@ -81,13 +80,13 @@ export function ReviewsSection({ tmdbId, mediaType }: ReviewsSectionProps) {
 }
 
 function MyReview({ tmdbId, mediaType }: ReviewsSectionProps) {
-  const { user, token } = useAuth();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const myReviewKey = reviewKeys.mine(tmdbId, mediaType, user?.id);
 
   const query = useQuery({
     queryKey: myReviewKey,
-    queryFn: () => getMyReview(tmdbId, mediaType, requireToken(token)),
+    queryFn: () => getMyReview(tmdbId, mediaType),
   });
 
   // O formulário espera esta promessa: até os dados novos chegarem, os botões

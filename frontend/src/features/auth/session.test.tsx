@@ -1,10 +1,12 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import { useQuery } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SiteHeader } from "@/components/shared/site-header";
 import { ApiError } from "@/lib/api-client";
 import { renderApp, signIn } from "@/test/session";
 import { useAuth } from "./auth-context";
-import { clearStoredToken, getStoredToken } from "./token-storage";
+import { clearStoredSession, getStoredSession } from "./session-storage";
 
 function SessionStatus() {
   const { status, user } = useAuth();
@@ -21,15 +23,16 @@ function RejectedQuery() {
 
 describe("session", () => {
   beforeEach(() => window.localStorage.clear());
+  afterEach(() => vi.unstubAllGlobals());
 
-  it("restores a valid token", () => {
+  it("restores a valid session", () => {
     signIn();
     renderApp(<SessionStatus />);
 
     expect(screen.getByText("authenticated: artur")).toBeInTheDocument();
   });
 
-  it("does not restore an expired token", () => {
+  it("does not restore an expired session", () => {
     signIn({ expiresIn: -1 });
     renderApp(<SessionStatus />);
 
@@ -41,7 +44,37 @@ describe("session", () => {
     renderApp(<RejectedQuery />);
 
     expect(await screen.findByText("unauthenticated")).toBeInTheDocument();
-    expect(getStoredToken()).toBeNull();
+    expect(getStoredSession()).toBeNull();
+  });
+
+  it("removes the token left by the previous version", () => {
+    window.localStorage.setItem("ratingflix:token", "old-token");
+    renderApp(<SessionStatus />);
+
+    expect(window.localStorage.getItem("ratingflix:token")).toBeNull();
+  });
+
+  it("signs out on the server, where the cookie can be removed", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    signIn();
+
+    renderApp(<SiteHeader />);
+    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+
+    expect(await screen.findByText("Entrar")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith("/api/sessions", expect.objectContaining({ method: "DELETE" }));
+  });
+
+  it("does not pretend to have signed out when the server did not answer", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    signIn();
+
+    renderApp(<SiteHeader />);
+    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível sair.");
+    expect(screen.getByRole("button", { name: "Sair" })).toBeInTheDocument();
   });
 
   it("discards cached data on sign out", async () => {
@@ -60,7 +93,7 @@ describe("session", () => {
     await screen.findByText("request 1");
 
     rerender(<SessionStatus />);
-    act(() => clearStoredToken());
+    act(() => clearStoredSession());
     rerender(<CachedData />);
 
     expect(screen.queryByText("request 1")).not.toBeInTheDocument();

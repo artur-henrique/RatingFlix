@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { clearStoredToken, getStoredToken, subscribeToken } from "@/features/auth/token-storage";
+import { clearStoredSession, getStoredSession, subscribeSession } from "@/features/auth/session-storage";
 import { ApiError } from "@/lib/api-client";
 
 const MAX_RETRIES = 2;
@@ -15,7 +15,7 @@ function isClientError(error: unknown): boolean {
 // continuaria mostrando o usuário como logado e toda ação falharia.
 function endSessionIfRejected(error: unknown) {
   if (error instanceof ApiError && error.status === 401) {
-    clearStoredToken();
+    clearStoredSession();
   }
 }
 
@@ -37,9 +37,9 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(
     () =>
-      subscribeToken(() => {
+      subscribeSession(() => {
         // Quem entrar depois nesta aba não pode ver os dados de quem saiu.
-        if (!getStoredToken()) queryClient.clear();
+        if (!getStoredSession()) queryClient.clear();
       }),
     [queryClient]
   );

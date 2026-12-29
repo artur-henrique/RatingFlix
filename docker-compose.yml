@@ -51,11 +51,8 @@ services:
     ports:
       - '3000:3000'
     environment:
-      # Usada pelo navegador (fora de qualquer container) — precisa da porta
-      # publicada no host.
-      NEXT_PUBLIC_API_URL: http://localhost:3333
-      # Usada só pelo código que roda dentro do próprio container do
-      # frontend (Server Components) — o nome do serviço, não localhost.
+      # Só o servidor do Next.js chama o backend, de dentro do container: por
+      # isso o nome do serviço, não localhost.
       API_URL_INTERNAL: http://backend:3333
     depends_on:
       - backend

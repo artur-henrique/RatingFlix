@@ -57,10 +57,10 @@ describe("registerUser", () => {
 });
 
 describe("login", () => {
-  it("posts to /sessions and returns user + token", async () => {
+  it("posts to /sessions and returns the user and when the session ends", async () => {
     const mockResponse = {
       user: { id: "1", username: "arthur" },
-      token: "jwt-token",
+      expiresAt: 1,
     };
     const fetchMock = vi
       .fn()

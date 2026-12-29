@@ -17,7 +17,7 @@ export default async function ProfilePage({ params, searchParams }: ProfilePageP
   const { username } = await params;
   const page = parsePage((await searchParams).page);
 
-  const { profile, reviews } = await getUserProfile(username, page, null, await visitorHeaders()).catch((err) => {
+  const { profile, reviews } = await getUserProfile(username, page, await visitorHeaders()).catch((err) => {
     if (err instanceof ApiError && err.status === 404) {
       notFound();
     }
