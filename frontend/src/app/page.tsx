@@ -20,11 +20,12 @@ export default function Page() {
         </h1>
         <form action="/search" className="relative">
           <Input
-            type="search"
+            enterKeyHint="search"
             name="query"
             placeholder="Buscar filmes e séries"
             aria-label="Buscar filmes e séries"
-            className="h-12 rounded-full pr-12"
+            autoComplete="off"
+            className="h-12 rounded-full pr-12 pl-5"
           />
           <button
             type="submit"

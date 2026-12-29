@@ -28,6 +28,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
           defaultValue={trimmedQuery}
           placeholder="Nome do filme ou série"
           aria-label="Buscar filmes e séries"
+          autoComplete="off"
           className="h-11"
         />
         <Button type="submit" className="h-11">
